@@ -42,46 +42,49 @@
 
   <!-- Sidebar -->
   <div class="l-navbar" id="nav-bar">
+    <div class="nav_header">
+      <div class="nav_logo">
+        <i class='fas fa-shield-halved nav_logo-icon'></i>
+        <span class="nav_logo-name">SSEVP</span>
+      </div>
+      <button type="button" class="btn_close_sidebar" onclick="closeSidebar()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
     <nav class="nav">
-      <div>
-        <a href="#" class="nav_logo">
-          <i class='fas fa-shield-halved nav_logo-icon'></i>
-          <span class="nav_logo-name">SSEVP</span>
+      <div class="nav_list">
+        <a href="#" class="nav_link active" onclick="navigateAndClose('dashboard.html')">
+          <i class='fas fa-chart-pie nav_icon'></i>
+          <span class="nav_name">Dashboard</span>
         </a>
-        <div class="nav_list">
-          <a href="#" class="nav_link active" onclick="navigate('dashboard.html')">
-            <i class='fas fa-chart-pie nav_icon'></i>
-            <span class="nav_name">Dashboard</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('instituicoes.html')">
-            <i class='fas fa-building nav_icon'></i>
-            <span class="nav_name">Instituições</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('formularios.html')">
-            <i class='fas fa-file-contract nav_icon'></i>
-            <span class="nav_name">Entrevistas (Inst.)</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('cidadaos.html')">
-            <i class='fas fa-users nav_icon'></i>
-            <span class="nav_name">Cidadãos (Inquérito)</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('relatorios.html')">
-            <i class='fas fa-file-pdf nav_icon'></i>
-            <span class="nav_name">Relatórios PDF/CSV</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('sincronizacao.html')">
-            <i class='fas fa-share-alt nav_icon'></i>
-            <span class="nav_name">Partilhar/Importar</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('credenciais.html')">
-            <i class='fas fa-user-cog nav_icon'></i>
-            <span class="nav_name">Minhas Credenciais</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('cadastro.html')">
-            <i class='fas fa-user-plus nav_icon'></i>
-            <span class="nav_name">Cadastro de Contas</span>
-          </a>
-        </div>
+        <a href="#" class="nav_link" onclick="navigateAndClose('instituicoes.html')">
+          <i class='fas fa-building nav_icon'></i>
+          <span class="nav_name">Instituições</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('formularios.html')">
+          <i class='fas fa-file-contract nav_icon'></i>
+          <span class="nav_name">Entrevistas (Inst.)</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('cidadaos.html')">
+          <i class='fas fa-users nav_icon'></i>
+          <span class="nav_name">Cidadãos (Inquérito)</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('relatorios.html')">
+          <i class='fas fa-file-pdf nav_icon'></i>
+          <span class="nav_name">Relatórios PDF/CSV</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('sincronizacao.html')">
+          <i class='fas fa-share-alt nav_icon'></i>
+          <span class="nav_name">Partilhar/Importar</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('credenciais.html')">
+          <i class='fas fa-user-cog nav_icon'></i>
+          <span class="nav_name">Minhas Credenciais</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('cadastro.html')">
+          <i class='fas fa-user-plus nav_icon'></i>
+          <span class="nav_name">Cadastro de Contas</span>
+        </a>
       </div>
       <a href="#" class="nav_link" onclick="logout()">
         <i class='fas fa-sign-out-alt nav_icon'></i>
@@ -173,7 +176,7 @@
             <div class="card-body">
               <h6 class="text-primary font-semibold">Partilhar dados com colega</h6>
               <p class="text-muted small mb-3">Exporte entrevistas e inquéritos por período e envie ao outro admin.</p>
-              <button class="btn btn-primary w-auto" onclick="navigate('sincronizacao.html')">
+              <button class="btn btn-primary w-auto" onclick="navigateAndClose('sincronizacao.html')">
                 Ir para Partilha <i class="fas fa-arrow-right"></i>
               </button>
             </div>
@@ -184,7 +187,7 @@
             <div class="card-body">
               <h6 class="text-success font-semibold">Importar dados do colega</h6>
               <p class="text-muted small mb-3">Receba o JSON do colega e mescle os dados no seu painel.</p>
-              <button class="btn btn-success w-auto" onclick="navigate('sincronizacao.html')">
+              <button class="btn btn-success w-auto" onclick="navigateAndClose('sincronizacao.html')">
                 Ir para Importação <i class="fas fa-arrow-right"></i>
               </button>
             </div>
@@ -207,28 +210,6 @@
       document.getElementById('sidebarUserEmail').textContent = user.email
       document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
       loadDashboardStats()
-
-      // Menu toggle
-      const headerToggle = document.getElementById('header-toggle')
-      const navBar = document.getElementById('nav-bar')
-      const bodyPd = document.getElementById('body-pd')
-      
-      headerToggle.addEventListener('click', () => {
-        navBar.classList.toggle('sidebarshow')
-        headerToggle.classList.toggle('bx-x')
-      })
-
-      // Link click - fechar sidebar em mobile
-      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
-        const navBar = document.getElementById('nav-bar')
-        if (navBar) navBar.classList.remove('sidebarshow')
-      }))
-
-      // Inicializar offcanvas do Bootstrap se existir
-      const offcanvasEl = document.getElementById('sidebarOffcanvas')
-      if (offcanvasEl) {
-        new bootstrap.Offcanvas(offcanvasEl)
-      }
     })
 
     let chartInstituicoes, chartDistribuicao

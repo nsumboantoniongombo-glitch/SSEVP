@@ -376,6 +376,15 @@ seedInstitutions()
 
 // ---------- GLOBALS (para uso direto no HTML) ----------
 window.navigate = navigate
+window.navigateAndClose = function(page) {
+  const navBar = document.getElementById('nav-bar')
+  if (navBar) navBar.classList.remove('show')
+  setTimeout(() => navigate(page), 150)
+}
+window.closeSidebar = function() {
+  const navBar = document.getElementById('nav-bar')
+  if (navBar) navBar.classList.remove('show')
+}
 window.logout = logout
 window.requireAuth = requireAuth
 window.getCurrentUser = getCurrentUser

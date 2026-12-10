@@ -28,7 +28,7 @@
         </div>
       </div>
       <div class="dropdown-menu" id="userDropdownMenu">
-        <div class="dropdown-item" onclick="navigate('credenciais.html')">
+        <div class="dropdown-item" onclick="navigateAndClose('credenciais.html')">
           <i class='fas fa-user-circle'></i> Minha Conta
         </div>
         <div class="divider"></div>
@@ -41,46 +41,49 @@
 
   <!-- Sidebar -->
   <div class="l-navbar" id="nav-bar">
+    <div class="nav_header">
+      <div class="nav_logo">
+        <i class='fas fa-shield-halved nav_logo-icon'></i>
+        <span class="nav_logo-name">SSEVP</span>
+      </div>
+      <button type="button" class="btn_close_sidebar" onclick="closeSidebar()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
     <nav class="nav">
-      <div>
-        <a href="#" class="nav_logo">
-          <i class='fas fa-shield-halved nav_logo-icon'></i>
-          <span class="nav_logo-name">SSEVP</span>
+      <div class="nav_list">
+        <a href="#" class="nav_link" onclick="navigateAndClose('dashboard.html')">
+          <i class='fas fa-chart-pie nav_icon'></i>
+          <span class="nav_name">Dashboard</span>
         </a>
-        <div class="nav_list">
-          <a href="#" class="nav_link" onclick="navigate('dashboard.html')">
-            <i class='fas fa-chart-pie nav_icon'></i>
-            <span class="nav_name">Dashboard</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('instituicoes.html')">
-            <i class='fas fa-building nav_icon'></i>
-            <span class="nav_name">Instituições</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('formularios.html')">
-            <i class='fas fa-file-contract nav_icon'></i>
-            <span class="nav_name">Entrevistas (Inst.)</span>
-          </a>
-          <a href="#" class="nav_link active" onclick="navigate('cidadaos.html')">
-            <i class='fas fa-users nav_icon'></i>
-            <span class="nav_name">Cidadãos (Inquérito)</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('relatorios.html')">
-            <i class='fas fa-file-pdf nav_icon'></i>
-            <span class="nav_name">Relatórios PDF/CSV</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('sincronizacao.html')">
-            <i class='fas fa-share-alt nav_icon'></i>
-            <span class="nav_name">Partilhar/Importar</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('credenciais.html')">
-            <i class='fas fa-user-cog nav_icon'></i>
-            <span class="nav_name">Minhas Credenciais</span>
-          </a>
-          <a href="#" class="nav_link" onclick="navigate('cadastro.html')">
-            <i class='fas fa-user-plus nav_icon'></i>
-            <span class="nav_name">Cadastro de Contas</span>
-          </a>
-        </div>
+        <a href="#" class="nav_link" onclick="navigateAndClose('instituicoes.html')">
+          <i class='fas fa-building nav_icon'></i>
+          <span class="nav_name">Instituições</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('formularios.html')">
+          <i class='fas fa-file-contract nav_icon'></i>
+          <span class="nav_name">Entrevistas (Inst.)</span>
+        </a>
+        <a href="#" class="nav_link active" onclick="navigateAndClose('cidadaos.html')">
+          <i class='fas fa-users nav_icon'></i>
+          <span class="nav_name">Cidadãos (Inquérito)</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('relatorios.html')">
+          <i class='fas fa-file-pdf nav_icon'></i>
+          <span class="nav_name">Relatórios PDF/CSV</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('sincronizacao.html')">
+          <i class='fas fa-share-alt nav_icon'></i>
+          <span class="nav_name">Partilhar/Importar</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('credenciais.html')">
+          <i class='fas fa-user-cog nav_icon'></i>
+          <span class="nav_name">Minhas Credenciais</span>
+        </a>
+        <a href="#" class="nav_link" onclick="navigateAndClose('cadastro.html')">
+          <i class='fas fa-user-plus nav_icon'></i>
+          <span class="nav_name">Cadastro de Contas</span>
+        </a>
       </div>
       <a href="#" class="nav_link" onclick="logout()">
         <i class='fas fa-sign-out-alt nav_icon'></i>
@@ -352,7 +355,6 @@
       document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
       loadSurveys()
 
-      // Menu toggle
       const headerToggle = document.getElementById('header-toggle')
       const navBar = document.getElementById('nav-bar')
       headerToggle.addEventListener('click', () => {
