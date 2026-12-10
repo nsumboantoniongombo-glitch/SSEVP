@@ -13,7 +13,7 @@
   <!-- Header -->
   <header class="header" id="header">
     <div class="header_toggle" id="header-toggle">
-      <i class='bx bx-menu'></i>
+      <i class="fas fa-bars"></i>
     </div>
     <div class="header-brand">
       <i class="fas fa-shield-halved"></i>
@@ -102,9 +102,9 @@
           <h2 class="section-title">Entrevistas e Formulários</h2>
           <p class="section-subtitle">Informatize os guiões de entrevista (C1-C4) do dossiê SSEVP.</p>
         </div>
-        <div class="d-flex justify-content-end">
-          <button class="btn btn-primary" onclick="navigateAndClose('')">Nova Entrevista</button>
-        </div>
+        <button type="button" class="btn btn-primary" onclick="openFormModal()">
+          <i class="fas fa-plus"></i> Nova Entrevista
+        </button>
       </div>
 
       <div class="row g-3 mb-4">
@@ -135,7 +135,7 @@
 
   <!-- Modal Nova Entrevista -->
   <div class="modal fade" id="formModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
+    <div class="modal-dialog modal-lg">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="formModalTitle">Nova Entrevista</h5>
@@ -195,25 +195,13 @@
     document.addEventListener('DOMContentLoaded', function() {
       const user = getCurrentUser()
       if (!user) { window.location.href = 'login.html'; return }
-      document.getElementById('sidebarUserName').textContent = user.name
-      document.getElementById('sidebarUserEmail').textContent = user.email
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
-      document.getElementById('userName').textContent = user.name
-      document.getElementById('userEmail').textContent = user.email
       atualizarAvatars()
       document.getElementById('formEntrevistador').value = user.name
       document.getElementById('formData').value = new Date().toISOString().split('T')[0]
       loadFilterInstitutions()
       loadInterviews()
 
-      const headerToggle = document.getElementById('header-toggle')
-      const navBar = document.getElementById('nav-bar')
-      headerToggle.addEventListener('click', () => {
-        navBar.classList.toggle('sidebarshow')
-      })
-      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
-        navBar.classList.remove('sidebarshow')
-      }))
+
     })
 
     const QUESTIONS = {
@@ -332,11 +320,11 @@
           <div class="card">
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="badge badge-blue">${INSTITUTION_TYPES[int.institutionName && inst ? inst.type : ''] || ''}</span>
+                <span class="badge badge-blue">${inst ? (INSTITUTION_TYPES[inst.type] || inst.type) : 'Instituição'}</span>
                 <span class="badge badge-gray">${ROLE_LABELS[int.role] || int.role}</span>
               </div>
-              <h6 class="font-semibold mb-1">${int.name || 'Sem nome'}</h6>
-              <p class="text-muted text-sm mb-2">${int.cargo || 'Sem cargo'} • ${int.local || ''} • ${formatDateShort(int.data)}</p>
+              <h6 class="font-semibold mb-1">${int.name || int.nome || 'Sem nome'}</h6>
+              <p class="text-muted text-sm mb-2">${int.local || 'Sem local'} • ${formatDateShort(int.data)}</p>
               <p class="text-muted text-xs mb-2">Entrevistador: ${int.entrevistador || '—'}</p>
               <div class="d-flex gap-1">
                 <button class="btn btn-icon btn-outline" onclick="viewInterview('${int.id}')" title="Ver">
@@ -448,6 +436,7 @@
           institutionId: instId,
           institutionName: instName,
           role: role,
+          name: responses.nome,
           userId: user.id,
           userName: user.name,
           ...responses,
@@ -463,7 +452,17 @@
     function viewInterview(id) {
       const int = (getInterviews() || []).find(i => i.id === id)
       if (!int) return
-      alert('Entrevista de ' + (int.name || 'Sem nome') + ' (' + (ROLE_LABELS[int.role] || int.role) + ')\nInstituição: ' + int.institutionName + '\nData: ' + formatDateShort(int.data) + '\n\nRespostas:\n' + Object.entries(int.responses || {}).map(([k,v]) => k + ': ' + v).join('\n'))
+      const qs = QUESTIONS[int.role] || QUESTIONS.diretor
+      const respostas = qs.map((q, i) => 'Q' + (i + 1) + '. ' + q + '\n   R: ' + (int['q' + i] || '(sem resposta)')).join('\n\n')
+      alert(
+        'Entrevista a ' + (int.name || 'Sem nome') + '\n' +
+        'Tipo: ' + (ROLE_LABELS[int.role] || int.role) + '\n' +
+        'Instituição: ' + (int.institutionName || '—') + '\n' +
+        'Local: ' + (int.local || '—') + '\n' +
+        'Data: ' + formatDateShort(int.data) + '\n' +
+        'Entrevistador: ' + (int.entrevistador || '—') + '\n\n' +
+        'RESPOSTAS\n\n' + respostas
+      )
     }
 
     function deleteInterviewUI(id) {

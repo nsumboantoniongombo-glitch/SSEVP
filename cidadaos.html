@@ -13,7 +13,7 @@
   <!-- Header -->
   <header class="header" id="header">
     <div class="header_toggle" id="header-toggle">
-      <i class='bx bx-menu'></i>
+      <i class="fas fa-bars"></i>
     </div>
     <div class="header-brand">
       <i class="fas fa-shield-halved"></i>
@@ -201,13 +201,13 @@
             <div class="form-group mb-3">
               <label class="form-label">6. Principais dificuldades (seleccione mais de uma):</label>
               <div class="choice-group" id="s_q6_group">
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Congestionamento')">Congestionamento</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Falta de atenção dos condutores')">Falta de atenção</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Cruzamentos e rotundas congestionados')">Cruzamentos/rotundas</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Condutores que não cedem passagem')">Não cedem passagem</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Falta de sinalização adequada')">Falta de sinalização</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Ruas estreitas ou obstruídas')">Ruas estreitas</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Outras')">Outras</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Congestionamento')">Congestionamento</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Falta de atenção dos condutores')">Falta de atenção</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Cruzamentos e rotundas congestionados')">Cruzamentos/rotundas</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Condutores que não cedem passagem')">Não cedem passagem</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Falta de sinalização adequada')">Falta de sinalização</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Ruas estreitas ou obstruídas')">Ruas estreitas</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Outras')">Outras</button>
               </div>
               <input type="hidden" id="s_q6">
             </div>
@@ -260,12 +260,12 @@
             <div class="form-group mb-3">
               <label class="form-label">13. Locais para melhorar sinalização de emergência (múltipla):</label>
               <div class="choice-group" id="s_q13_group">
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Cruzamentos')">Cruzamentos</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Rotundas')">Rotundas</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Avenidas principais')">Avenidas principais</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Próximo de hospitais')">Próximo de hospitais</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Vias com muito congestionamento')">Vias congestionadas</button>
-                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Outros')">Outros</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Cruzamentos')">Cruzamentos</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Rotundas')">Rotundas</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Avenidas principais')">Avenidas principais</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Próximo de hospitais')">Próximo de hospitais</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Vias com muito congestionamento')">Vias congestionadas</button>
+                <button type="button" class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Outros')">Outros</button>
               </div>
               <input type="hidden" id="s_q13">
             </div>
@@ -353,22 +353,10 @@
     document.addEventListener('DOMContentLoaded', function() {
       const user = getCurrentUser()
       if (!user) { window.location.href = 'login.html'; return }
-      document.getElementById('sidebarUserName').textContent = user.name
-      document.getElementById('sidebarUserEmail').textContent = user.email
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
-      document.getElementById('userName').textContent = user.name
-      document.getElementById('userEmail').textContent = user.email
       atualizarAvatars()
       loadSurveys()
 
-      const headerToggle = document.getElementById('header-toggle')
-      const navBar = document.getElementById('nav-bar')
-      headerToggle.addEventListener('click', () => {
-        navBar.classList.toggle('sidebarshow')
-      })
-      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
-        navBar.classList.remove('sidebarshow')
-      }))
+
     })
 
     const choiceStates = {}

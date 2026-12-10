@@ -13,7 +13,7 @@
   <!-- Header -->
   <header class="header" id="header">
     <div class="header_toggle" id="header-toggle">
-      <i class='bx bx-menu'></i>
+      <i class="fas fa-bars"></i>
     </div>
     <div class="header-brand">
       <i class="fas fa-shield-halved"></i>
@@ -145,7 +145,7 @@
           <p class="text-muted text-sm mb-3">Cole aqui o código JSON que o colega gerou na opção "Partilhar Dados".</p>
           <textarea class="form-control" id="importJson" rows="10" placeholder="Cole o JSON de partilha aqui..."></textarea>
           <div class="mt-3">
-            <button class="btn btn-success" onclick="submitImport()"><i class="fas fa-redo me-2"></i> Enviar Pedido de Importação</button>
+            <button class="btn btn-success" onclick="submitImport()"><i class="fas fa-redo me-2"></i> Ler e Importar Dados</button>
           </div>
         </div>
       </div>
@@ -168,22 +168,10 @@
     document.addEventListener('DOMContentLoaded', function() {
       const user = getCurrentUser()
       if (!user) { window.location.href = 'login.html'; return }
-      document.getElementById('sidebarUserName').textContent = user.name
-      document.getElementById('sidebarUserEmail').textContent = user.email
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
-      document.getElementById('userName').textContent = user.name
-      document.getElementById('userEmail').textContent = user.email
       atualizarAvatars()
       setSyncTab('partilhar')
 
-      const headerToggle = document.getElementById('header-toggle')
-      const navBar = document.getElementById('nav-bar')
-      headerToggle.addEventListener('click', () => {
-        navBar.classList.toggle('sidebarshow')
-      })
-      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
-        navBar.classList.remove('sidebarshow')
-      }))
+
     })
 
     let syncTab = 'partilhar'
@@ -229,14 +217,28 @@
 
     function submitImport() {
       const user = getCurrentUser()
-      const json = document.getElementById('importJson').value
+      const json = document.getElementById('importJson').value.trim()
+      if (!json) { showAlert('syncMsg', 'error', 'Cole o código JSON de partilha.'); return }
       try {
         const parsed = JSON.parse(json)
-        const targetAdmin = getOtherAdmins(user.id).find(a => a.id === parsed.exportedBy)
-        if (!targetAdmin) { showAlert('syncMsg', 'error', 'Não foi possível identificar o utilizador origem.'); return }
-        createSyncImport(user.id, user.name, parsed.exportedBy, parsed.exportedByName, parsed.filter || 'todos', parsed)
+        if (!parsed || (!Array.isArray(parsed.interviews) && !Array.isArray(parsed.surveys))) {
+          showAlert('syncMsg', 'error', 'O JSON não contém dados de entrevistas/inquéritos do SSEVP.')
+          return
+        }
+        const sourceId = parsed.exportedBy || 'colega'
+        const sourceName = parsed.exportedByName || 'Colega administrador'
+
+        // Evitar importar duas vezes a mesma partilha
+        const jaExiste = getSyncImports().some(i => i.importedBy === user.id && i.data && i.data.exportedAt === parsed.exportedAt)
+        if (jaExiste) {
+          showAlert('syncMsg', 'error', 'Esta partilha já foi importada anteriormente.')
+          return
+        }
+
+        createSyncImport(user.id, user.name, sourceId, sourceName, parsed.filter || 'todos', parsed)
         document.getElementById('importJson').value = ''
-        showAlert('syncMsg', 'success', 'Pedido de importação enviado ao colega. Aguarde a aceitação.')
+        showAlert('syncMsg', 'success', 'Dados lidos com sucesso. Confirme a mesclagem em "Dados Recebidos".')
+        setSyncTab('recebidos')
       } catch (e) {
         showAlert('syncMsg', 'error', 'JSON inválido. Cole o código de partilha do colega.')
       }

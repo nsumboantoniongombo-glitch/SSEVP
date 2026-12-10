@@ -14,7 +14,7 @@
   <!-- Header -->
   <header class="header" id="header">
     <div class="header_toggle" id="header-toggle">
-      <i class='bx bx-menu'></i>
+      <i class="fas fa-bars"></i>
     </div>
     <div class="header-brand">
       <i class="fas fa-shield-halved"></i>
@@ -212,14 +212,7 @@
       atualizarAvatars()
       loadDashboardStats()
 
-      const headerToggle = document.getElementById('header-toggle')
-      const navBar = document.getElementById('nav-bar')
-      headerToggle.addEventListener('click', () => {
-        navBar.classList.toggle('sidebarshow')
-      })
-      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
-        navBar.classList.remove('sidebarshow')
-      }))
+
     })
 
     let chartInstituicoes, chartDistribuicao

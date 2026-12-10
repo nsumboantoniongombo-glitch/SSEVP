@@ -42,11 +42,18 @@ function getCurrentUser() {
 }
 
 function setCurrentUser(user) {
-  localStorage.setItem(KEYS.session, JSON.stringify(user))
+  try {
+    localStorage.setItem(KEYS.session, JSON.stringify(user))
+    return true
+  } catch (e) {
+    return false
+  }
 }
 
 function clearCurrentUser() {
-  localStorage.removeItem(KEYS.session)
+  try {
+    localStorage.removeItem(KEYS.session)
+  } catch (e) { /* armazenamento indisponível */ }
 }
 
 function getUsers() {
@@ -59,14 +66,17 @@ function saveUsers(users) {
 
 function authenticate(email, password) {
   const users = getUsers()
-  return users.find(u => u.email === email && u.password === password) || null
+  const e = String(email || '').trim().toLowerCase()
+  return users.find(u => String(u.email || '').trim().toLowerCase() === e && u.password === password) || null
 }
 
 function registerUser(userData) {
   const users = getUsers()
-  if (users.find(u => u.email === userData.email)) return null
+  const email = String(userData.email || '').trim().toLowerCase()
+  if (users.find(u => String(u.email || '').trim().toLowerCase() === email)) return null
   const newUser = {
     ...userData,
+    email,
     id: generateId(),
     deviceId: generateId(),
     createdAt: new Date().toISOString()
@@ -79,14 +89,19 @@ function updateUserCredentials(userId, updates) {
   const users = getUsers()
   const idx = users.findIndex(u => u.id === userId)
   if (idx === -1) return null
-  users[idx] = { ...users[idx], ...updates }
+  const patch = { ...updates }
+  if (patch.email !== undefined) {
+    const email = String(patch.email || '').trim().toLowerCase()
+    if (users.some((u, i) => i !== idx && String(u.email || '').trim().toLowerCase() === email)) return null
+    patch.email = email
+  }
+  users[idx] = { ...users[idx], ...patch }
   saveUsers(users)
   return users[idx]
 }
 
 function seedDefaultUsers() {
   const existing = getUsers()
-  if (existing.length > 0) return existing
   const defaults = [
     {
       id: generateId(),
@@ -107,8 +122,24 @@ function seedDefaultUsers() {
       createdAt: new Date().toISOString()
     }
   ]
-  saveUsers(defaults)
-  return defaults
+
+  if (existing.length === 0) {
+    saveUsers(defaults)
+    return defaults
+  }
+
+  // Migração: garante que as duas contas oficiais existem,
+  // mesmo que o navegador tenha dados antigos guardados.
+  let altered = false
+  defaults.forEach(def => {
+    const jaExiste = existing.some(u => String(u.email || '').toLowerCase() === def.email)
+    if (!jaExiste) {
+      existing.push(def)
+      altered = true
+    }
+  })
+  if (altered) saveUsers(existing)
+  return existing
 }
 
 function getOtherAdmins(currentUserId) {
@@ -280,8 +311,8 @@ function createSyncImport(importedBy, importedByName, sourceUserId, sourceUserNa
     sourceUserId,
     sourceUserName,
     filter,
-    interviewsCount: data.interviews.length,
-    surveysCount: data.surveys.length,
+    interviewsCount: (data.interviews || []).length,
+    surveysCount: (data.surveys || []).length,
     status: 'pending',
     data
   }
@@ -305,7 +336,7 @@ function deleteSyncImport(id) {
 
 function mergeImportedData(data, currentUser) {
   const interviews = getInterviews()
-  const newInterviews = data.interviews.map(i => ({
+  const newInterviews = (data.interviews || []).map(i => ({
     ...i,
     id: generateId(),
     userId: currentUser.id,
@@ -316,7 +347,7 @@ function mergeImportedData(data, currentUser) {
   saveInterviews([...interviews, ...newInterviews])
 
   const surveys = getSurveys()
-  const newSurveys = data.surveys.map(s => ({
+  const newSurveys = (data.surveys || []).map(s => ({
     ...s,
     id: generateId(),
     userId: currentUser.id,
@@ -376,14 +407,22 @@ seedInstitutions()
 
 // ---------- GLOBALS (para uso direto no HTML) ----------
 window.navigate = navigate
-window.navigateAndClose = function(page) {
+function esconderSidebar() {
   const navBar = document.getElementById('nav-bar')
-  if (navBar) navBar.classList.remove('show')
+  if (navBar) {
+    navBar.classList.remove('show')
+    navBar.classList.remove('sidebarshow')
+  }
+  if (document.body) document.body.classList.remove('sidebar-open')
+  const overlay = document.getElementById('sidebarOverlay')
+  if (overlay) overlay.classList.remove('show')
+}
+window.navigateAndClose = function(page) {
+  esconderSidebar()
   setTimeout(() => navigate(page), 150)
 }
 window.closeSidebar = function() {
-  const navBar = document.getElementById('nav-bar')
-  if (navBar) navBar.classList.remove('show')
+  esconderSidebar()
 }
 window.logout = logout
 window.requireAuth = requireAuth
@@ -476,12 +515,39 @@ window.uploadFotoPerfil = function(fileInput, userId) {
 
   const reader = new FileReader()
   reader.onload = function(e) {
-    const fotoBase64 = e.target.result
-    const users = getUsers()
-    const idx = users.findIndex(u => u.id === userId)
-    if (idx !== -1) {
+    const img = new Image()
+    img.onload = function() {
+      // Redimensionar/comprimir para não encher o localStorage
+      const maxLado = 400
+      let w = img.width
+      let h = img.height
+      const escala = Math.min(1, maxLado / Math.max(w, h || 1))
+      w = Math.max(1, Math.round(w * escala))
+      h = Math.max(1, Math.round(h * escala))
+
+      let fotoBase64
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h)
+        fotoBase64 = canvas.toDataURL('image/jpeg', 0.82)
+      } catch (err) {
+        fotoBase64 = e.target.result
+      }
+
+      const users = getUsers()
+      const idx = users.findIndex(u => u.id === userId)
+      if (idx === -1) {
+        alert('Não foi possível encontrar a conta para actualizar a foto.')
+        return
+      }
+
       users[idx].foto = fotoBase64
-      saveUsers(users)
+      if (!saveUsers(users)) {
+        alert('Não foi possível guardar a foto (armazenamento cheio). Tente uma imagem mais pequena.')
+        return
+      }
 
       // Atualizar sessão
       const user = getCurrentUser()
@@ -490,11 +556,15 @@ window.uploadFotoPerfil = function(fileInput, userId) {
         setCurrentUser(user)
       }
 
-      // Atualizar avatars na página
+      // Atualizar avatares na página
       atualizarAvatars()
-      alert('Foto de perfil atualizada com sucesso!')
+      if (fileInput) fileInput.value = ''
+      alert('Foto de perfil actualizada com sucesso!')
     }
+    img.onerror = function() { alert('Não foi possível ler a imagem seleccionada.') }
+    img.src = e.target.result
   }
+  reader.onerror = function() { alert('Falha ao ler o ficheiro.') }
   reader.readAsDataURL(file)
 }
 
@@ -504,12 +574,24 @@ window.atualizarAvatars = function() {
 
   const foto = user.foto || ''
   const inicial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
+  const nome = user.name || 'Utilizador'
+  const email = user.email || ''
 
-  // Atualizar avatar no cabeçalho
-  const avatarEl = document.getElementById('sidebarAvatar')
-  if (avatarEl) {
+  // Nome e email (cabecalho e sidebar) - so actualiza se existir
+  ;['userName', 'sidebarUserName'].forEach(id => {
+    const el = document.getElementById(id)
+    if (el) el.textContent = nome
+  })
+  ;['userEmail', 'sidebarUserEmail'].forEach(id => {
+    const el = document.getElementById(id)
+    if (el) el.textContent = email
+  })
+
+  // Actualizar todos os avatares (aceita varios elementos)
+  const avatares = document.querySelectorAll('#sidebarAvatar, .user-avatar')
+  avatares.forEach(avatarEl => {
     if (foto) {
-      avatarEl.style.backgroundImage = 'url(' + foto + ')'
+      avatarEl.style.backgroundImage = 'url("' + foto + '")'
       avatarEl.style.backgroundSize = 'cover'
       avatarEl.style.backgroundPosition = 'center'
       avatarEl.textContent = ''
@@ -517,19 +599,84 @@ window.atualizarAvatars = function() {
       avatarEl.style.backgroundImage = ''
       avatarEl.textContent = inicial
     }
+  })
+}
+
+// ---------- MENU / HEADER (inicialização centralizada) ----------
+// Um único ponto de configuração evita handlers duplicados por página.
+window.initMenu = function() {
+  const navBar = document.getElementById('nav-bar')
+  const headerToggle = document.getElementById('header-toggle')
+  const dropdown = document.getElementById('userDropdown')
+  const dropdownMenu = document.getElementById('userDropdownMenu')
+  const isMobile = () => window.innerWidth < 768
+
+  // Overlay (criado dinamicamente se a página não o tiver)
+  let overlay = document.getElementById('sidebarOverlay')
+  if (!overlay) {
+    overlay = document.createElement('div')
+    overlay.id = 'sidebarOverlay'
+    overlay.className = 'overlay'
+    document.body.appendChild(overlay)
   }
 
-  // Atualizar avatar no dropdown
-  const avatarDropdown = document.querySelector('.user-avatar')
-  if (avatarDropdown) {
-    if (foto) {
-      avatarDropdown.style.backgroundImage = 'url(' + foto + ')'
-      avatarDropdown.style.backgroundSize = 'cover'
-      avatarDropdown.style.backgroundPosition = 'center'
-      avatarDropdown.textContent = ''
-    } else {
-      avatarDropdown.style.backgroundImage = ''
-      avatarDropdown.textContent = inicial
-    }
+  if (headerToggle && !headerToggle.dataset.menuInit) {
+    headerToggle.dataset.menuInit = '1'
+    headerToggle.setAttribute('role', 'button')
+    headerToggle.setAttribute('aria-label', 'Abrir/fechar menu')
+    headerToggle.addEventListener('click', function(e) {
+      e.preventDefault()
+      if (isMobile()) {
+        if (!navBar) return
+        const aberto = navBar.classList.toggle('sidebarshow')
+        overlay.classList.toggle('show', aberto)
+      } else {
+        document.body.classList.toggle('nav-collapsed')
+      }
+    })
   }
+
+  if (!overlay.dataset.menuInit) {
+    overlay.dataset.menuInit = '1'
+    overlay.addEventListener('click', esconderSidebar)
+  }
+
+  // Fechar menu mobile ao escolher uma opção
+  document.querySelectorAll('.nav_link').forEach(function(link) {
+    if (link.dataset.menuInit) return
+    link.dataset.menuInit = '1'
+    link.addEventListener('click', function() {
+      if (isMobile()) esconderSidebar()
+    })
+  })
+
+  // Dropdown do utilizador
+  if (dropdown && dropdownMenu && !dropdown.dataset.menuInit) {
+    dropdown.dataset.menuInit = '1'
+    dropdown.setAttribute('role', 'button')
+    dropdown.setAttribute('tabindex', '0')
+    dropdown.setAttribute('aria-haspopup', 'true')
+
+    const alternar = function(e) {
+      if (e) e.stopPropagation()
+      const aberto = dropdownMenu.classList.toggle('show')
+      dropdown.classList.toggle('show', aberto)
+    }
+
+    dropdown.addEventListener('click', alternar)
+    dropdown.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') alternar(e)
+    })
+    dropdownMenu.addEventListener('click', function(e) { e.stopPropagation() })
+    document.addEventListener('click', function() {
+      dropdownMenu.classList.remove('show')
+      dropdown.classList.remove('show')
+    })
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', window.initMenu)
+} else {
+  window.initMenu()
 }

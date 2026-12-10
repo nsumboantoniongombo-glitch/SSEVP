@@ -13,7 +13,7 @@
   <!-- Header -->
   <header class="header" id="header">
     <div class="header_toggle" id="header-toggle">
-      <i class='bx bx-menu'></i>
+      <i class="fas fa-bars"></i>
     </div>
     <div class="header-brand">
       <i class="fas fa-shield-halved"></i>
@@ -109,6 +109,15 @@
           <div class="card">
             <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Dados da Conta</h5></div>
             <div class="card-body">
+              <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="user-avatar" id="credAvatar" style="width:72px;height:72px;font-size:1.5rem;flex:0 0 auto;">U</div>
+                <div class="flex-grow-1">
+                  <label class="form-label mb-1" for="credPhoto">Foto de perfil</label>
+                  <input type="file" accept="image/*" class="form-control form-control-sm" id="credPhoto"
+                         onchange="uploadFotoPerfil(this, getCurrentUser().id)">
+                  <div class="form-text">JPG, PNG ou WebP até 5 MB.</div>
+                </div>
+              </div>
               <form id="credForm">
                 <div class="form-group mb-3">
                   <label class="form-label">Nome completo</label>
@@ -154,22 +163,10 @@
     document.addEventListener('DOMContentLoaded', function() {
       const user = getCurrentUser()
       if (!user) { window.location.href = 'login.html'; return }
-      document.getElementById('sidebarUserName').textContent = user.name
-      document.getElementById('sidebarUserEmail').textContent = user.email
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
-      document.getElementById('userName').textContent = user.name
-      document.getElementById('userEmail').textContent = user.email
       atualizarAvatars()
       loadCredData()
 
-      const headerToggle = document.getElementById('header-toggle')
-      const navBar = document.getElementById('nav-bar')
-      headerToggle.addEventListener('click', () => {
-        navBar.classList.toggle('sidebarshow')
-      })
-      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
-        navBar.classList.remove('sidebarshow')
-      }))
+
     })
 
     function loadCredData() {
@@ -203,8 +200,7 @@
       if (updated) {
         const sessionUser = { ...getCurrentUser(), ...updates }
         setCurrentUser(sessionUser)
-        document.getElementById('sidebarUserName').textContent = sessionUser.name
-        document.getElementById('sidebarUserEmail').textContent = sessionUser.email
+        atualizarAvatars()
         showAlert('credMsg', 'success', 'Credenciais atualizadas com sucesso!')
         document.getElementById('credPassword').value = ''
       } else {

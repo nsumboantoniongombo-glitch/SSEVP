@@ -9,13 +9,13 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body id="body-pd">
   <!-- Header -->
   <header class="header" id="header">
     <div class="header_toggle" id="header-toggle">
-      <i class='bx bx-menu'></i>
+      <i class="fas fa-bars"></i>
     </div>
     <div class="header-brand">
       <i class="fas fa-shield-halved"></i>
@@ -116,6 +116,11 @@
         Existem dados importados no sistema. Ao gerar o relatório, escolha se deseja incluí-los.
       </div>
 
+      <div class="btn-group mb-4 w-100" role="group">
+        <button class="btn btn-primary flex-1" id="tabEntrevistas" onclick="setTab('entrevistas')">Entrevistas (Instituições)</button>
+        <button class="btn btn-outline flex-1" id="tabCidadaos" onclick="setTab('cidadaos')">Inquéritos (Cidadãos)</button>
+      </div>
+
       <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6 col-lg-4">
           <div class="card">
@@ -129,7 +134,7 @@
           <div class="card">
             <div class="card-body">
               <div class="text-3xl font-bold text-success-600" id="statInstituicoes">0</div>
-              <div class="text-muted text-sm">Instituições</div>
+              <div class="text-muted text-sm" id="statLabel2">Instituições</div>
             </div>
           </div>
         </div>
@@ -209,27 +214,16 @@
     document.addEventListener('DOMContentLoaded', function() {
       const user = getCurrentUser()
       if (!user) { window.location.href = 'login.html'; return }
-      document.getElementById('sidebarUserName').textContent = user.name
-      document.getElementById('sidebarUserEmail').textContent = user.email
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
-      document.getElementById('userName').textContent = user.name
-      document.getElementById('userEmail').textContent = user.email
       atualizarAvatars()
       loadFilterInstitutions()
       setTab('entrevistas')
 
-      const headerToggle = document.getElementById('header-toggle')
-      const navBar = document.getElementById('nav-bar')
-      headerToggle.addEventListener('click', () => {
-        navBar.classList.toggle('sidebarshow')
-      })
-      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
-        navBar.classList.remove('sidebarshow')
-      }))
+
     })
 
     let currentTab = 'entrevistas'
     let currentFormat = 'csv'
+    let incluirImportados = true
     let chartReports = null
 
     function loadFilterInstitutions() {
@@ -245,9 +239,9 @@
 
     function setTab(tab) {
       currentTab = tab
-      ['entrevistas','cidadaos','geral'].forEach(t => {
+      ;['entrevistas', 'cidadaos'].forEach(t => {
         const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1))
-        btn.className = 'btn btn-outline flex-1 ' + (t === tab ? 'btn-primary' : 'btn-outline')
+        if (btn) btn.className = 'btn flex-1 ' + (t === tab ? 'btn-primary' : 'btn-outline')
       })
       loadReports()
     }
@@ -263,15 +257,16 @@
       const hasImp = interviews.some(i => i._importedFrom) || surveys.some(s => s._importedFrom)
       document.getElementById('importNotice').style.display = hasImp ? 'block' : 'none'
 
-      const statsRow = document.getElementById('statsRow')
       if (currentTab === 'entrevistas') {
         document.getElementById('statTotal').textContent = fi.length
         document.getElementById('statInstituicoes').textContent = new Set(fi.map(i=>i.institutionId)).size
         document.getElementById('statImportados').textContent = fi.filter(i=>i._importedFrom).length
+        document.getElementById('statLabel2').textContent = 'Instituições'
       } else {
         document.getElementById('statTotal').textContent = fs.length
-        document.getElementById('statInstituicoes').textContent = 150
-        document.getElementById('statImportados').textContent = Math.round(fs.length/150*100) + '%'
+        document.getElementById('statInstituicoes').textContent = new Set(fs.map(s=>s.ocupacao)).size
+        document.getElementById('statImportados').textContent = fs.filter(s=>s._importedFrom).length
+        document.getElementById('statLabel2').textContent = 'Ocupações'
       }
 
       const ctx = document.getElementById('chartReports').getContext('2d')
@@ -328,56 +323,163 @@
       const interviews = getInterviews() || []
       const surveys = getSurveys() || []
       const hasImp = interviews.some(i => i._importedFrom) || surveys.some(s => s._importedFrom)
-      if (hasImp && currentTab !== 'geral') {
+      if (hasImp) {
         new bootstrap.Modal(document.getElementById('migrationModal')).show()
         return
       }
+      incluirImportados = true
       performExport(format)
     }
 
     function chooseMigration(choice, format) {
       const bsModal = bootstrap.Modal.getInstance(document.getElementById('migrationModal'))
       if (bsModal) bsModal.hide()
-      performExport(format)
+      incluirImportados = choice === 'importados'
+      performExport(format || currentFormat)
+    }
+
+    function carregarJsPDF(callback) {
+      if (window.jspdf && window.jspdf.jsPDF) { callback(true); return }
+      const s = document.createElement('script')
+      s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
+      s.onload = function() { callback(!!(window.jspdf && window.jspdf.jsPDF)) }
+      s.onerror = function() { callback(false) }
+      document.head.appendChild(s)
+    }
+
+    function obterDadosRelatorio() {
+      const instFilter = document.getElementById('filterInst').value
+      let dados = currentTab === 'entrevistas' ? (getInterviews() || []) : (getSurveys() || [])
+      if (currentTab === 'entrevistas' && instFilter) {
+        dados = dados.filter(i => i.institutionId === instFilter)
+      }
+      if (!incluirImportados) {
+        dados = dados.filter(r => !r._importedFrom)
+      }
+      return dados
+    }
+
+    function dataRegisto(r) {
+      const d = (currentTab === 'entrevistas' ? r.data : r.createdAt) || r.createdAt
+      return d ? formatDateShort(d) : '—'
+    }
+
+    function origemRegisto(r) {
+      return r._importedFrom ? 'Importado de ' + r._importedFrom : 'Local'
+    }
+
+    function linhasRelatorio(dados) {
+      return dados.map((r, i) => currentTab === 'entrevistas'
+        ? [String(i + 1), r.institutionName || '—', ROLE_LABELS[r.role] || r.role || '—', r.name || '—', dataRegisto(r), origemRegisto(r)]
+        : [String(i + 1), r.faixaEtaria || '—', r.ocupacao || '—', r.relacaoTransito || '—', dataRegisto(r), origemRegisto(r)]
+      )
+    }
+
+    function cabecalhoRelatorio() {
+      return currentTab === 'entrevistas'
+        ? ['#', 'Instituição', 'Tipo', 'Nome', 'Data', 'Origem']
+        : ['#', 'Faixa Etária', 'Ocupação', 'Relação Trânsito', 'Data', 'Origem']
     }
 
     function performExport(format) {
-      const data = currentTab === 'entrevistas' ? (getInterviews()||[]) : (getSurveys()||[])
+      const dados = obterDadosRelatorio()
+
       if (format === 'csv') {
-        const headers = currentTab === 'entrevistas' ? ['Instituição','Tipo','Nome','Cargo','Data','Origem'] : ['Faixa Etária','Ocupação','Relação Trânsito','Data','Origem']
-        let csv = headers.join(',') + '\n'
-        data.forEach(r => {
-          const row = currentTab === 'entrevistas' ?
-            [r.institutionName, ROLE_LABELS[r.role]||r.role, r.name||'', r.cargo||'', r.data, r._importedFrom?'Importado de '+r._importedFrom:'Local'] :
-            [r.faixaEtaria, r.ocupacao, r.relacaoTransito, r.createdAt.slice(0,10), r._importedFrom?'Importado de '+r._importedFrom:'Local']
-          csv += row.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',') + '\n'
+        const headers = cabecalhoRelatorio()
+        let csv = '\uFEFF' + headers.join(';') + '\r\n'
+        linhasRelatorio(dados).forEach(row => {
+          csv += row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';') + '\r\n'
         })
-        const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'})
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = 'ssevp_' + currentTab + '_' + new Date().toISOString().slice(0,10) + '.csv'
+        a.download = 'ssevp_' + currentTab + '_' + new Date().toISOString().slice(0, 10) + '.csv'
+        document.body.appendChild(a)
         a.click()
-      } else {
-        const { jsPDF } = window.jspdf || {}
-        if (!jsPDF) { alert('Biblioteca PDF não carregada. Use exportar CSV.'); return }
-        const doc = new jsPDF()
-        doc.setFontSize(16)
-        doc.text('Relatório SSEVP - ' + (currentTab === 'entrevistas' ? 'Entrevistas' : 'Inquéritos Cidadãos'), 20, 20)
-        doc.setFontSize(10)
-        doc.text('Gerado em: ' + new Date().toLocaleDateString('pt-AO'), 20, 30)
-        doc.text('Total de registos: ' + data.length, 20, 38)
-        let y = 50
-        data.forEach((r, i) => {
-          const row = currentTab === 'entrevistas' ?
-            `${i+1}. ${r.institutionName} | ${ROLE_LABELS[r.role]||r.role} | ${r.name||'—'} | ${r.data}` :
-            `${i+1}. ${r.faixaEtaria} | ${r.ocupacao} | ${r.relacaoTransito} | ${r.createdAt.slice(0,10)}`
-          doc.text(row, 20, y)
-          y += 7
-          if (y > 280) { doc.addPage(); y = 20 }
-        })
-        doc.save('ssevp_' + currentTab + '_' + new Date().toISOString().slice(0,10) + '.pdf')
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+        return
       }
+
+      const { jsPDF } = window.jspdf || {}
+      if (!jsPDF) {
+        carregarJsPDF(function(ok) {
+          if (ok) performExport('pdf')
+          else alert('Biblioteca PDF não pôde ser carregada (verifique a ligação à internet). Use a exportação CSV.')
+        })
+        return
+      }
+
+      const doc = new jsPDF()
+      const titulo = currentTab === 'entrevistas' ? 'Entrevistas às Instituições' : 'Inquéritos aos Cidadãos'
+      const headers = cabecalhoRelatorio()
+      const rows = linhasRelatorio(dados)
+      const colX = [12, 20, 76, 114, 160, 186]
+      const colW = [8, 54, 36, 44, 24, 20]
+
+      function desenharCabecalho() {
+        doc.setFillColor(30, 41, 59)
+        doc.rect(0, 0, 210, 30, 'F')
+        doc.setTextColor(255, 255, 255)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(14)
+        doc.text('SSEVP  |  Relatório de ' + titulo, 12, 13)
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(8.5)
+        doc.text('Sistema de Sinalização de Emergência para Viaturas com Privilégio', 12, 20)
+        doc.text('Província do Uíge, Angola', 12, 25)
+
+        doc.setTextColor(70, 70, 70)
+        doc.setFontSize(9)
+        doc.text('Gerado em: ' + new Date().toLocaleString('pt-AO'), 12, 38)
+        doc.text('Total de registos: ' + dados.length, 12, 44)
+        doc.text('Dados importados: ' + (incluirImportados ? 'incluídos' : 'excluídos'), 12, 50)
+
+        const y = 60
+        doc.setFillColor(226, 232, 240)
+        doc.rect(12, y - 6, 186, 8, 'F')
+        doc.setTextColor(30, 41, 59)
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(8.5)
+        headers.forEach((h, i) => doc.text(h, colX[i], y))
+        doc.setFont('helvetica', 'normal')
+        return y + 8
+      }
+
+      let y = desenharCabecalho()
+
+      rows.forEach((row, idx) => {
+        if (y > 275) {
+          doc.addPage()
+          y = desenharCabecalho()
+        }
+        // linha alternada
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252)
+          doc.rect(12, y - 5, 186, 7, 'F')
+        }
+        row.forEach((cell, i) => {
+          const texto = doc.splitTextToSize(String(cell), colW[i])
+          doc.text(texto[0] || '', colX[i], y)
+        })
+        y += 7
+      })
+
+      if (rows.length === 0) {
+        doc.setTextColor(120, 120, 120)
+        doc.text('Sem registos para os filtros selecionados.', 12, y)
+      }
+
+      const totalPaginas = doc.internal.getNumberOfPages()
+      for (let p = 1; p <= totalPaginas; p++) {
+        doc.setPage(p)
+        doc.setTextColor(150, 150, 150)
+        doc.setFontSize(8)
+        doc.text('SSEVP — Documento gerado automaticamente   |   Página ' + p + ' de ' + totalPaginas, 12, 290)
+      }
+
+      doc.save('ssevp_' + currentTab + '_' + new Date().toISOString().slice(0, 10) + '.pdf')
     }
   </script>
 </body>
