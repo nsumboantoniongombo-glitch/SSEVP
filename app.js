@@ -22,18 +22,11 @@ function getData(key) {
   }
 }
 
-let _avisoQuotaMostrado = false
 function setData(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
     return true
   } catch (e) {
-    if (!_avisoQuotaMostrado) {
-      _avisoQuotaMostrado = true
-      try {
-        alert('O armazenamento do navegador está cheio. Exporte ou elimine registos antigos antes de continuar.')
-      } catch (err) { /* ignorar */ }
-    }
     return false
   }
 }
@@ -290,8 +283,8 @@ function createSyncExport(exportedBy, exportedByName, filter, filterValue) {
     interviews: filteredInterviews,
     surveys: filteredSurveys
   }
-  // Não guardar no localStorage: a partilha é feita pelo JSON mostrado/descarregado.
-  // Guardar cópias integrais aqui enchia o armazenamento.
+  const list = getSyncExports()
+  saveSyncExports([...list, exportData])
   return exportData
 }
 
@@ -333,15 +326,6 @@ function updateSyncImportStatus(id, status) {
   const idx = list.findIndex(i => i.id === id)
   if (idx === -1) return
   list[idx] = { ...list[idx], status }
-  saveSyncImports(list)
-}
-
-// Depois de mesclar, libertar a cópia integral dos dados guardada no navegador
-function limparDadosImportacao(id) {
-  const list = getSyncImports()
-  const idx = list.findIndex(i => i.id === id)
-  if (idx === -1) return
-  list[idx].data = null
   saveSyncImports(list)
 }
 
@@ -420,9 +404,6 @@ function showAlert(containerId, type, message) {
 // ---------- INICIALIZAÇÃO ----------
 seedDefaultUsers()
 seedInstitutions()
-// Libertar o localStorage: fotos passam para IndexedDB e partilhas antigas são removidas
-limparPartilhasAntigas()
-migrarFotosParaIndexedDB()
 
 // ---------- GLOBALS (para uso direto no HTML) ----------
 window.navigate = navigate
@@ -475,7 +456,6 @@ window.deleteSyncExport = deleteSyncExport
 window.getSyncExports = getSyncExports
 window.createSyncImport = createSyncImport
 window.updateSyncImportStatus = updateSyncImportStatus
-window.limparDadosImportacao = limparDadosImportacao
 window.deleteSyncImport = deleteSyncImport
 window.getSyncImports = getSyncImports
 window.mergeImportedData = mergeImportedData
@@ -484,271 +464,52 @@ window.formatDateShort = formatDateShort
 window.showAlert = showAlert
 window.ROLE_LABELS = ROLE_LABELS
 
-// ---------- FOTOS DE PERFIL (IndexedDB — NÃO usam localStorage) ----------
-const FOTO_DB = 'ssevp_fotos_db'
-const FOTO_STORE = 'fotos'
-const _fotoCache = {}
-let _fotoDbPromise = null
-
-function abrirBDfotos() {
-  if (_fotoDbPromise) return _fotoDbPromise
-  _fotoDbPromise = new Promise(function(resolve, reject) {
-    if (!('indexedDB' in window) || !window.indexedDB) {
-      reject(new Error('IndexedDB indisponível'))
-      return
-    }
-    let pedido
-    try {
-      pedido = window.indexedDB.open(FOTO_DB, 1)
-    } catch (e) {
-      reject(e)
-      return
-    }
-    pedido.onupgradeneeded = function() {
-      const db = pedido.result
-      if (!db.objectStoreNames.contains(FOTO_STORE)) {
-        db.createObjectStore(FOTO_STORE, { keyPath: 'userId' })
-      }
-    }
-    pedido.onsuccess = function() { resolve(pedido.result) }
-    pedido.onerror = function() { reject(pedido.error || new Error('Erro ao abrir IndexedDB')) }
-    pedido.onblocked = function() { reject(new Error('IndexedDB bloqueado')) }
-  })
-  return _fotoDbPromise
-}
-
-function guardarFotoNoSistema(userId, dataUrl) {
-  return abrirBDfotos().then(function(db) {
-    return new Promise(function(resolve, reject) {
-      const tx = db.transaction(FOTO_STORE, 'readwrite')
-      tx.objectStore(FOTO_STORE).put({
-        userId: userId,
-        dataUrl: dataUrl,
-        atualizadoEm: new Date().toISOString()
-      })
-      tx.oncomplete = function() { resolve(true) }
-      tx.onerror = function() { reject(tx.error || new Error('Erro ao guardar foto')) }
-      tx.onabort = function() { reject(tx.error || new Error('Gravação cancelada')) }
-    })
-  })
-}
-
-function obterFotoDoSistema(userId) {
-  if (Object.prototype.hasOwnProperty.call(_fotoCache, userId)) {
-    return Promise.resolve(_fotoCache[userId])
-  }
-  return abrirBDfotos().then(function(db) {
-    return new Promise(function(resolve, reject) {
-      const pedido = db.transaction(FOTO_STORE, 'readonly').objectStore(FOTO_STORE).get(userId)
-      pedido.onsuccess = function() {
-        const valor = pedido.result ? pedido.result.dataUrl : null
-        _fotoCache[userId] = valor
-        resolve(valor)
-      }
-      pedido.onerror = function() { reject(pedido.error) }
-    })
-  }).catch(function() {
-    return null
-  })
-}
-
-function removerFotoDoSistema(userId) {
-  delete _fotoCache[userId]
-  return abrirBDfotos().then(function(db) {
-    return new Promise(function(resolve, reject) {
-      const tx = db.transaction(FOTO_STORE, 'readwrite')
-      tx.objectStore(FOTO_STORE).delete(userId)
-      tx.oncomplete = function() { resolve(true) }
-      tx.onerror = function() { reject(tx.error) }
-    })
-  }).catch(function() { return false })
-}
-
-// ---------- FOTO NO SERVIDOR (Supabase Storage — opcional) ----------
-// Basta preencher config.js com supabaseUrl + supabaseAnonKey.
-function configFotosServidor() {
-  const cfg = window.SSEVP_CONFIG || {}
-  const url = String(cfg.supabaseUrl || '').trim().replace(/\/+$/, '')
-  const chave = String(cfg.supabaseAnonKey || '').trim()
-  const bucket = String(cfg.bucket || 'avatars').trim()
-  return { url: url, chave: chave, bucket: bucket, ativo: !!(url && chave) }
-}
-
-function slugUtilizador(user) {
-  const base = user && user.email ? String(user.email) : ''
-  return base.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-}
-
-function caminhoFotoRemota(user) {
-  const slug = slugUtilizador(user)
-  return slug ? 'perfis/' + slug + '.jpg' : ''
-}
-
-function urlPublicaFoto(user) {
-  const cfg = configFotosServidor()
-  const caminho = caminhoFotoRemota(user)
-  if (!cfg.ativo || !caminho) return ''
-  if (user && user.semFoto) return ''
-  return cfg.url + '/storage/v1/object/public/' + cfg.bucket + '/' + caminho
-}
-
-function enviarFotoParaServidor(user, dataUrl) {
-  const cfg = configFotosServidor()
-  const caminho = caminhoFotoRemota(user)
-  if (!cfg.ativo) return Promise.reject(new Error('Servidor não configurado'))
-  if (!caminho) return Promise.reject(new Error('Utilizador sem e-mail'))
-
-  return fetch(dataUrl)
-    .then(function(r) { return r.blob() })
-    .then(function(blob) {
-      return fetch(cfg.url + '/storage/v1/object/' + cfg.bucket + '/' + caminho, {
-        method: 'POST',
-        headers: {
-          'apikey': cfg.chave,
-          'Authorization': 'Bearer ' + cfg.chave,
-          'Content-Type': blob.type || 'image/jpeg',
-          'x-upsert': 'true',
-          'cache-control': '60'
-        },
-        body: blob
-      })
-    })
-    .then(function(resp) {
-      if (!resp.ok) throw new Error('Upload falhou (' + resp.status + ')')
-      return urlPublicaFoto(user) + '?v=' + Date.now()
-    })
-}
-
-function apagarFotoDoServidor(user) {
-  const cfg = configFotosServidor()
-  const caminho = caminhoFotoRemota(user)
-  if (!cfg.ativo || !caminho) return Promise.resolve(false)
-  return fetch(cfg.url + '/storage/v1/object/' + cfg.bucket + '/' + caminho, {
-    method: 'DELETE',
-    headers: { 'apikey': cfg.chave, 'Authorization': 'Bearer ' + cfg.chave }
-  }).then(function(r) { return r.ok }).catch(function() { return false })
-}
-
-function testarImagem(url) {
-  return new Promise(function(resolve) {
-    if (!url) { resolve(false); return }
-    const img = new Image()
-    img.onload = function() { resolve(true) }
-    img.onerror = function() { resolve(false) }
-    img.src = url
-  })
-}
-
-function salvarReferenciaFoto(userId, url) {
-  const lista = getUsers()
-  const i = lista.findIndex(function(u) { return u.id === userId })
-  if (i !== -1) {
-    delete lista[i].foto
-    if (url) {
-      lista[i].fotoUrl = url
-      delete lista[i].semFoto
-    } else {
-      delete lista[i].fotoUrl
-      lista[i].semFoto = true
-    }
-    saveUsers(lista)
-  }
-  const sessao = getCurrentUser()
-  if (sessao && sessao.id === userId) {
-    delete sessao.foto
-    if (url) {
-      sessao.fotoUrl = url
-      delete sessao.semFoto
-    } else {
-      delete sessao.fotoUrl
-      sessao.semFoto = true
-    }
-    setCurrentUser(sessao)
-  }
-}
-
-// Move fotos antigas (base64) do localStorage para o IndexedDB e liberta espaço
-function migrarFotosParaIndexedDB() {
-  let alterou = false
-
-  const users = getUsers()
-  users.forEach(function(u) {
-    if (!u || typeof u.foto !== 'string' || u.foto.indexOf('data:image') !== 0) return
-    const foto = u.foto
-    const id = u.id
-    delete u.foto
-    alterou = true
-    guardarFotoNoSistema(id, foto).then(function() {
-      _fotoCache[id] = foto
-      atualizarAvatars()
-    }).catch(function() {
-      _fotoCache[id] = foto
-    })
-  })
-  if (alterou) saveUsers(users)
-
-  const sessao = getCurrentUser()
-  if (sessao && typeof sessao.foto === 'string' && sessao.foto.indexOf('data:image') === 0) {
-    const foto = sessao.foto
-    const id = sessao.id
-    delete sessao.foto
-    setCurrentUser(sessao)
-    guardarFotoNoSistema(id, foto).then(function() {
-      _fotoCache[id] = foto
-      atualizarAvatars()
-    }).catch(function() {
-      _fotoCache[id] = foto
-    })
-  }
-}
-
-// As partilhas antigas guardavam uma cópia completa dos dados no localStorage
-function limparPartilhasAntigas() {
-  try {
-    if (localStorage.getItem(KEYS.syncExports)) {
-      localStorage.removeItem(KEYS.syncExports)
-    }
-  } catch (e) { /* ignorar */ }
-}
-
-function aplicarFotoNosAvatares(foto, inicial) {
-  const avatares = document.querySelectorAll('#sidebarAvatar, .user-avatar')
-  avatares.forEach(function(el) {
-    if (foto) {
-      el.style.backgroundImage = 'url("' + foto + '")'
-      el.style.backgroundSize = 'cover'
-      el.style.backgroundPosition = 'center'
-      el.textContent = ''
-    } else {
-      el.style.backgroundImage = ''
-      el.textContent = inicial
-    }
-  })
-}
-
 // ---------- ATUALIZAR USUÁRIO NA UI (seguro) ----------
 window.atualizarUsuarioNaUI = function() {
-  window.atualizarAvatars()
+  const user = getCurrentUser()
+  if (!user) return
+
+  // Atualizar elementos se existirem
+  const elNome = document.getElementById('userName')
+  if (elNome) elNome.textContent = user.name || ''
+  
+  const elEmail = document.getElementById('userEmail')
+  if (elEmail) elEmail.textContent = user.email || ''
+
+  const elSidebarNome = document.getElementById('sidebarUserName')
+  if (elSidebarNome) elSidebarNome.textContent = user.name || ''
+
+  const elSidebarEmail = document.getElementById('sidebarUserEmail')
+  if (elSidebarEmail) elSidebarEmail.textContent = user.email || ''
+
+  const elAvatar = document.getElementById('sidebarAvatar')
+  if (elAvatar) {
+    const foto = user.foto || ''
+    const inicial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
+    if (foto) {
+      elAvatar.style.backgroundImage = 'url(' + foto + ')'
+      elAvatar.style.backgroundSize = 'cover'
+      elAvatar.style.backgroundPosition = 'center'
+      elAvatar.textContent = ''
+    } else {
+      elAvatar.style.backgroundImage = ''
+      elAvatar.textContent = inicial
+    }
+  }
 }
 
 // ---------- UPLOAD DE FOTO DE PERFIL ----------
 window.uploadFotoPerfil = function(fileInput, userId) {
-  const file = fileInput && fileInput.files ? fileInput.files[0] : null
+  const file = fileInput.files[0]
   if (!file) return
 
-  if (!String(file.type || '').startsWith('image/')) {
+  if (file.size > 5 * 1024 * 1024) {
+    alert('Arquivo muito grande. Máximo 5MB.')
+    return
+  }
+
+  if (!file.type.startsWith('image/')) {
     alert('Selecione apenas arquivos de imagem.')
-    return
-  }
-
-  if (file.size > 20 * 1024 * 1024) {
-    alert('Arquivo muito grande. Máximo 20MB.')
-    return
-  }
-
-  const alvoId = userId || (getCurrentUser() || {}).id
-  if (!alvoId) {
-    alert('Sessão inválida. Volte a iniciar sessão.')
     return
   }
 
@@ -756,63 +517,49 @@ window.uploadFotoPerfil = function(fileInput, userId) {
   reader.onload = function(e) {
     const img = new Image()
     img.onload = function() {
-      // Redimensionar/comprimir antes de guardar no sistema
-      const maxLado = 512
+      // Redimensionar/comprimir para não encher o localStorage
+      const maxLado = 400
       let w = img.width
       let h = img.height
       const escala = Math.min(1, maxLado / Math.max(w, h || 1))
       w = Math.max(1, Math.round(w * escala))
       h = Math.max(1, Math.round(h * escala))
 
-      let fotoFinal
+      let fotoBase64
       try {
         const canvas = document.createElement('canvas')
         canvas.width = w
         canvas.height = h
         canvas.getContext('2d').drawImage(img, 0, 0, w, h)
-        fotoFinal = canvas.toDataURL('image/jpeg', 0.85)
+        fotoBase64 = canvas.toDataURL('image/jpeg', 0.82)
       } catch (err) {
-        fotoFinal = e.target.result
+        fotoBase64 = e.target.result
       }
 
-      // Tentar guardar no servidor; se não estiver configurado/falhar, fica local
-      const cfg = configFotosServidor()
-      const registo = getUsers().find(function(u) { return u.id === alvoId; }) || getCurrentUser() || { id: alvoId }
-
-      const finalizar = function(mensagem) {
-        atualizarAvatars()
-        if (fileInput) fileInput.value = ''
-        alert(mensagem)
-      }
-
-      const guardarLocalmente = function(mensagem) {
-        guardarFotoNoSistema(alvoId, fotoFinal).then(function() {
-          _fotoCache[alvoId] = fotoFinal
-          salvarReferenciaFoto(alvoId, '')
-          finalizar(mensagem)
-        }).catch(function() {
-          _fotoCache[alvoId] = fotoFinal
-          atualizarAvatars()
-          if (fileInput) fileInput.value = ''
-          alert('A foto foi aplicada, mas o navegador não permitiu guardá-la. Permita o armazenamento do site (ou saia do modo privado) e tente novamente.')
-        })
-      }
-
-      if (!cfg.ativo) {
-        guardarLocalmente('Foto de perfil actualizada com sucesso!')
+      const users = getUsers()
+      const idx = users.findIndex(u => u.id === userId)
+      if (idx === -1) {
+        alert('Não foi possível encontrar a conta para actualizar a foto.')
         return
       }
 
-      enviarFotoParaServidor(registo, fotoFinal).then(function(url) {
-        _fotoCache[alvoId] = url
-        salvarReferenciaFoto(alvoId, url)
-        // Cópia local para funcionar sem internet
-        guardarFotoNoSistema(alvoId, fotoFinal).catch(function() {})
-        finalizar('Foto guardada no sistema e sincronizada com o servidor!')
-      }).catch(function(erro) {
-        console.warn('Falha ao enviar foto para o servidor:', erro)
-        guardarLocalmente('Servidor indisponível. A foto ficou guardada neste dispositivo.')
-      })
+      users[idx].foto = fotoBase64
+      if (!saveUsers(users)) {
+        alert('Não foi possível guardar a foto (armazenamento cheio). Tente uma imagem mais pequena.')
+        return
+      }
+
+      // Atualizar sessão
+      const user = getCurrentUser()
+      if (user && user.id === userId) {
+        user.foto = fotoBase64
+        setCurrentUser(user)
+      }
+
+      // Atualizar avatares na página
+      atualizarAvatars()
+      if (fileInput) fileInput.value = ''
+      alert('Foto de perfil actualizada com sucesso!')
     }
     img.onerror = function() { alert('Não foi possível ler a imagem seleccionada.') }
     img.src = e.target.result
@@ -825,66 +572,33 @@ window.atualizarAvatars = function() {
   const user = getCurrentUser()
   if (!user) return
 
+  const foto = user.foto || ''
   const inicial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
   const nome = user.name || 'Utilizador'
   const email = user.email || ''
 
   // Nome e email (cabecalho e sidebar) - so actualiza se existir
-  ;['userName', 'sidebarUserName'].forEach(function(id) {
+  ;['userName', 'sidebarUserName'].forEach(id => {
     const el = document.getElementById(id)
     if (el) el.textContent = nome
   })
-  ;['userEmail', 'sidebarUserEmail'].forEach(function(id) {
+  ;['userEmail', 'sidebarUserEmail'].forEach(id => {
     const el = document.getElementById(id)
     if (el) el.textContent = email
   })
 
-  // 1) cache em memória, 2) foto guardada localmente, 3) foto no servidor
-  const direta = _fotoCache[user.id] || user.fotoUrl || ''
-  if (direta && direta.indexOf('http') === 0) {
-    testarImagem(direta).then(function(ok) {
-      aplicarFotoNosAvatares(ok ? direta : '', inicial)
-    })
-    return
-  }
-  if (direta) {
-    aplicarFotoNosAvatares(direta, inicial)
-    return
-  }
-
-  aplicarFotoNosAvatares('', inicial)
-  obterFotoDoSistema(user.id).then(function(foto) {
-    const atual = getCurrentUser()
-    if (!atual || atual.id !== user.id) return
+  // Actualizar todos os avatares (aceita varios elementos)
+  const avatares = document.querySelectorAll('#sidebarAvatar, .user-avatar')
+  avatares.forEach(avatarEl => {
     if (foto) {
-      aplicarFotoNosAvatares(foto, inicial)
-      return
+      avatarEl.style.backgroundImage = 'url("' + foto + '")'
+      avatarEl.style.backgroundSize = 'cover'
+      avatarEl.style.backgroundPosition = 'center'
+      avatarEl.textContent = ''
+    } else {
+      avatarEl.style.backgroundImage = ''
+      avatarEl.textContent = inicial
     }
-    const remota = urlPublicaFoto(user)
-    if (!remota) return
-    testarImagem(remota).then(function(ok) {
-      if (!ok) return
-      _fotoCache[user.id] = remota
-      aplicarFotoNosAvatares(remota, inicial)
-    })
-  })
-}
-
-// ---------- REMOVER FOTO DE PERFIL ----------
-window.removerFotoPerfil = function(userId) {
-  const registo = getUsers().find(function(u) { return u.id === userId; }) || getCurrentUser()
-  if (!registo) return
-  if (!confirm('Remover a foto de perfil?')) return
-
-  removerFotoDoSistema(userId).then(function() {
-    return apagarFotoDoServidor(registo)
-  }).then(function() {
-    salvarReferenciaFoto(userId, '')
-    delete _fotoCache[userId]
-    atualizarAvatars()
-    const input = document.getElementById('credPhoto')
-    if (input) input.value = ''
-    alert('Foto de perfil removida.')
   })
 }
 
