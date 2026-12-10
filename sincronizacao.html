@@ -157,9 +157,11 @@
       const menuToggle = document.getElementById('menuToggle')
       const sidebar = document.getElementById('sidebar')
       const overlay = document.getElementById('overlay')
-      function toggleMenu() { sidebar.classList.toggle('open'); overlay.classList.toggle('open') }
-      menuToggle.addEventListener('click', toggleMenu)
-      overlay.addEventListener('click', function() { sidebar.classList.remove('open'); overlay.classList.remove('open') })
+      if (menuToggle && sidebar && overlay) {
+        function toggleMenu() { sidebar.classList.toggle('open'); overlay.classList.toggle('open') }
+        menuToggle.addEventListener('click', toggleMenu)
+        overlay.addEventListener('click', function() { sidebar.classList.remove('open'); overlay.classList.remove('open') })
+      }
     })
 
     let syncTab = 'partilhar'
