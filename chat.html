@@ -125,6 +125,12 @@
         <div class="chat-lista" id="chatList"></div>
 
         <div class="chat-rodape">
+          <input type="file" id="chatFileInput" class="d-none"
+                 accept=".json,.csv,.pdf,.txt,.zip,.xlsx,.xls,.doc,.docx" onchange="chatFicheiroEscolhido(this)">
+          <button type="button" class="btn btn-outline chat-btn-anexo" id="chatAnexo"
+                  title="Enviar ficheiro (JSON, CSV, PDF…)" onclick="document.getElementById('chatFileInput').click()">
+            <i class="fas fa-paperclip"></i>
+          </button>
           <textarea id="chatInput" class="chat-input" rows="1"
                     placeholder="Escreva uma mensagem… (Enter envia, Shift+Enter nova linha)"></textarea>
           <button type="button" class="btn btn-primary chat-btn-enviar" id="chatSend" onclick="chatEnviarDoCampo()">

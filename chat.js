@@ -233,6 +233,181 @@ function chatEnviar(texto) {
     })
 }
 
+// ---------------------------------------------------------------- ficheiros
+const CHAT_LIMITE_FICHEIRO = 6 * 1024 * 1024
+
+function chatFormatarTamanho(bytes) {
+  const n = Number(bytes) || 0
+  if (n < 1024) return n + ' B'
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB'
+  return (n / (1024 * 1024)).toFixed(1) + ' MB'
+}
+
+function chatCifrarBytes(arrayBuffer) {
+  return chatObterChave().then(function(chave) {
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, chave, arrayBuffer).then(function(dados) {
+      const ivBytes = new Uint8Array(iv)
+      const resultado = new Uint8Array(ivBytes.length + dados.byteLength)
+      resultado.set(ivBytes, 0)
+      resultado.set(new Uint8Array(dados), ivBytes.length)
+      return resultado
+    })
+  })
+}
+
+function chatDecifrarBytes(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer)
+  if (bytes.length < 20) return Promise.reject(new Error('Ficheiro inválido'))
+  const iv = bytes.slice(0, 12)
+  const dados = bytes.slice(12)
+  return chatObterChave().then(function(chave) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, chave, dados)
+  })
+}
+
+function chatEnviarFicheiro(file, opcoes) {
+  const u = chatUtilizador()
+  if (!u) return Promise.reject(new Error('Sem sessão iniciada'))
+  if (!file) return Promise.reject(new Error('Nenhum ficheiro selecionado'))
+  if (file.size > CHAT_LIMITE_FICHEIRO) {
+    return Promise.reject(new Error('Ficheiro demasiado grande. Máximo ' + chatFormatarTamanho(CHAT_LIMITE_FICHEIRO) + '.'))
+  }
+
+  const id = chatNovoId()
+  const extra = opcoes || {}
+
+  return file.arrayBuffer()
+    .then(function(buffer) { return chatCifrarBytes(buffer) })
+    .then(function(cifrado) {
+      return fetch('https://ntfy.sh/' + CHAT_TOPICO, {
+        method: 'PUT',
+        headers: { 'Filename': 'ssevp_' + id + '.bin' },
+        body: cifrado
+      })
+    })
+    .then(function(resp) {
+      if (!resp.ok) throw new Error('O servidor recusou o ficheiro (' + resp.status + ')')
+      return resp.json()
+    })
+    .then(function(info) {
+      const url = info && info.attachment && info.attachment.url
+      if (!url) throw new Error('O servidor não devolveu o endereço do ficheiro')
+
+      const msg = {
+        id: id,
+        fromEmail: u.email,
+        fromName: u.nome,
+        tipo: extra.tipo || 'ficheiro',
+        nome: file.name || 'ficheiro',
+        mime: file.type || 'application/octet-stream',
+        tamanho: file.size,
+        url: url,
+        extra: extra.extra || null,
+        text: extra.texto || ('Enviou o ficheiro ' + (file.name || '')),
+        at: new Date().toISOString()
+      }
+
+      return chatCifrar(msg)
+        .then(function(corpo) {
+          return fetch('https://ntfy.sh/' + CHAT_TOPICO, { method: 'POST', body: corpo })
+        })
+        .then(function(r2) {
+          if (!r2.ok) throw new Error('O ficheiro subiu, mas a mensagem não foi enviada (' + r2.status + ')')
+          chatAdicionar(msg)
+          chatRenderizar()
+          return msg
+        })
+    })
+}
+
+function chatObterFicheiro(mensagem) {
+  if (!mensagem || !mensagem.url) return Promise.reject(new Error('Ficheiro indisponível'))
+  return fetch(mensagem.url, { cache: 'no-store' })
+    .then(function(resp) {
+      if (!resp.ok) throw new Error('O ficheiro já expirou no servidor (guarda 3 horas). Peça para enviar novamente.')
+      return resp.arrayBuffer()
+    })
+    .then(function(buffer) { return chatDecifrarBytes(buffer) })
+}
+
+function chatDescarregar(id) {
+  const msg = chatCarregar().find(function(m) { return m.id === id })
+  if (!msg) return
+  chatDefinirEstado('A descarregar…')
+  chatObterFicheiro(msg)
+    .then(function(claro) {
+      const blob = new Blob([claro], { type: msg.mime || 'application/octet-stream' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = msg.nome || 'ficheiro'
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      setTimeout(function() { URL.revokeObjectURL(url) }, 4000)
+      chatDefinirEstado('')
+    })
+    .catch(function(erro) {
+      chatDefinirEstado(erro.message || 'Não foi possível descarregar.', true)
+      alert(erro.message || 'Não foi possível descarregar o ficheiro.')
+    })
+}
+
+function chatImportarPartilha(id) {
+  const msg = chatCarregar().find(function(m) { return m.id === id })
+  if (!msg) return
+  if (!confirm('Importar os dados desta partilha para este dispositivo?')) return
+
+  chatDefinirEstado('A importar…')
+  chatObterFicheiro(msg)
+    .then(function(claro) {
+      const dados = JSON.parse(new TextDecoder().decode(claro))
+      const r = mergeImportedData(dados, getCurrentUser())
+      const novas = r.entrevistas + r.inqueritos
+      const ignoradas = r.entrevistasIgnoradas + r.inqueritosIgnorados
+      chatDefinirEstado('')
+      if (novas === 0) {
+        alert('Nada novo: os ' + ignoradas + ' registo(s) desta partilha já existiam neste dispositivo.')
+      } else {
+        alert('Importado: ' + r.entrevistas + ' entrevista(s) e ' + r.inqueritos + ' inquérito(s).' +
+          (ignoradas ? ' ' + ignoradas + ' registo(s) já existiam.' : ''))
+      }
+    })
+    .catch(function(erro) {
+      chatDefinirEstado('', false)
+      alert('Não foi possível importar: ' + (erro.message || 'erro desconhecido'))
+    })
+}
+
+// --------------------------------------- partilha de dados direta no chat
+function chatPartilharDados(dados, resumo) {
+  const u = chatUtilizador()
+  if (!u) return Promise.reject(new Error('Sem sessão iniciada'))
+
+  const info = resumo || {}
+  const texto = JSON.stringify(dados, null, 2)
+  const nome = info.nome || ('partilha_ssevp_' + new Date().toISOString().slice(0, 10) + '.json')
+  const blob = new Blob([texto], { type: 'application/json' })
+
+  if (blob.size > CHAT_LIMITE_FICHEIRO) {
+    return Promise.reject(new Error('A partilha é demasiado grande (' + chatFormatarTamanho(blob.size) +
+      '). Use "Baixar ficheiro" e envie por WhatsApp ou e-mail.'))
+  }
+
+  const file = new File([blob], nome, { type: 'application/json' })
+
+  return chatEnviarFicheiro(file, {
+    tipo: 'partilha',
+    texto: 'Partilhou dados (' + (info.entrevistas || 0) + ' entrevistas, ' + (info.inqueritos || 0) + ' inquéritos)',
+    extra: {
+      entrevistas: info.entrevistas || 0,
+      inqueritos: info.inqueritos || 0,
+      periodo: info.periodo || 'all'
+    }
+  })
+}
+
 // ---------------------------------------------------------------- receber
 function chatSinceGuardado() {
   try { return localStorage.getItem(CHAT_CHAVE_SINCE) || 'all' } catch (e) { return 'all' }
@@ -341,6 +516,39 @@ function chatDefinirEstado(texto, erro) {
   el.className = 'text-xs ' + (erro ? 'text-danger' : 'text-muted')
 }
 
+function chatCartaoFicheiro(m) {
+  const partilha = m.tipo === 'partilha'
+  const nome = String(m.nome || 'ficheiro')
+  let icone = 'fa-file-lines'
+  if (partilha) icone = 'fa-share-alt'
+  else if (/\.csv$/i.test(nome)) icone = 'fa-file-csv'
+  else if (/\.(json)$/i.test(nome)) icone = 'fa-file-code'
+  else if (/\.pdf$/i.test(nome)) icone = 'fa-file-pdf'
+
+  let meta = chatFormatarTamanho(m.tamanho)
+  if (partilha) {
+    meta = 'Partilha de dados'
+    if (m.extra && m.extra.entrevistas !== undefined) {
+      meta += ' • ' + m.extra.entrevistas + ' entrevista(s) • ' + m.extra.inqueritos + ' inquérito(s)'
+    }
+  }
+
+  const acao = partilha ? 'importar' : 'descarregar'
+  const iconeAcao = partilha ? 'fa-file-import' : 'fa-download'
+  const rotulo = partilha ? 'Importar dados' : 'Descarregar'
+
+  return '<div class="chat-ficheiro">' +
+    '<div class="chat-ficheiro-icone"><i class="fas ' + icone + '"></i></div>' +
+    '<div class="chat-ficheiro-info">' +
+      '<div class="chat-ficheiro-nome">' + chatEscaparHtml(nome) + '</div>' +
+      '<div class="chat-ficheiro-meta">' + chatEscaparHtml(meta) + '</div>' +
+    '</div>' +
+    '<button type="button" class="btn btn-sm btn-outline chat-ficheiro-btn" data-chat-acao="' + acao + '" data-chat-id="' + chatEscaparHtml(m.id) + '">' +
+      '<i class="fas ' + iconeAcao + ' me-1"></i>' + rotulo +
+    '</button>' +
+  '</div>'
+}
+
 function chatRenderizar() {
   const lista = document.getElementById('chatList')
   if (!lista) return
@@ -370,11 +578,19 @@ function chatRenderizar() {
     }
     const minha = !!u && m.fromEmail === u.email
     const hora = data.toLocaleTimeString('pt-AO', { hour: '2-digit', minute: '2-digit' })
+
+    let conteudo
+    if (m.tipo === 'ficheiro' || m.tipo === 'partilha') {
+      conteudo = chatCartaoFicheiro(m)
+    } else {
+      conteudo = '<div class="chat-texto">' + chatEscaparHtml(m.text).replace(/\n/g, '<br>') + '</div>'
+    }
+
     html +=
       '<div class="chat-linha ' + (minha ? 'minha' : 'outra') + '">' +
         '<div class="chat-balao">' +
           (minha ? '' : '<div class="chat-autor">' + chatEscaparHtml(m.fromName || 'Administrador') + '</div>') +
-          '<div class="chat-texto">' + chatEscaparHtml(m.text).replace(/\n/g, '<br>') + '</div>' +
+          conteudo +
           '<div class="chat-hora">' + chatEscaparHtml(hora) + '</div>' +
         '</div>' +
       '</div>'
@@ -485,6 +701,50 @@ window.chatSincronizar = chatSincronizar
 window.chatEnviar = chatEnviar
 window.chatMarcarLido = chatMarcarLido
 window.chatRenderizar = chatRenderizar
+window.chatDescarregar = chatDescarregar
+window.chatImportarPartilha = chatImportarPartilha
+window.chatEnviarFicheiro = chatEnviarFicheiro
+
+// ------------------------------------------------- envio de ficheiros (UI)
+window.chatFicheiroEscolhido = function(input) {
+  const file = input && input.files && input.files[0]
+  if (!file) return
+  input.value = ''
+
+  if (file.size > CHAT_LIMITE_FICHEIRO) {
+    alert('Ficheiro demasiado grande (' + chatFormatarTamanho(file.size) + '). Máximo ' +
+      chatFormatarTamanho(CHAT_LIMITE_FICHEIRO) + '.')
+    return
+  }
+
+  const botao = document.getElementById('chatAnexo')
+  if (botao) botao.disabled = true
+  chatDefinirEstado('A enviar ' + file.name + '…')
+
+  chatEnviarFicheiro(file, { texto: 'Enviou o ficheiro ' + file.name })
+    .then(function() {
+      chatMarcarLido()
+      chatDefinirEstado('')
+    })
+    .catch(function(erro) {
+      chatDefinirEstado(erro && erro.message ? erro.message : 'Falha ao enviar o ficheiro.', true)
+      alert('Não foi possível enviar o ficheiro: ' + (erro && erro.message ? erro.message : 'erro desconhecido'))
+    })
+    .then(function() {
+      if (botao) botao.disabled = false
+    })
+}
+
+// Cliques nos cartoes de ficheiro/partilha (delegacao de eventos)
+document.addEventListener('click', function(ev) {
+  const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-chat-acao]') : null
+  if (!alvo) return
+  ev.preventDefault()
+  const acao = alvo.getAttribute('data-chat-acao')
+  const id = alvo.getAttribute('data-chat-id')
+  if (acao === 'importar') chatImportarPartilha(id)
+  else chatDescarregar(id)
+})
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', chatIniciar)

@@ -987,3 +987,77 @@ body {
     max-width: 88%;
   }
 }
+
+/* ===== Chat: ficheiros e partilhas ===== */
+.chat-btn-anexo {
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  flex: 0 0 auto;
+  color: var(--gray-600);
+}
+.chat-btn-anexo:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.chat-ficheiro {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: min(320px, 68vw);
+  padding: 0.15rem 0 0.1rem;
+}
+.chat-ficheiro-icone {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 1rem;
+}
+.chat-linha.minha .chat-ficheiro-icone {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.chat-ficheiro-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.chat-ficheiro-nome {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-ficheiro-meta {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+.chat-ficheiro-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.75rem;
+}
+.chat-linha.minha .chat-ficheiro-btn {
+  background: #fff;
+  color: var(--primary);
+  border-color: #fff;
+}
+
+@media (max-width: 575.98px) {
+  .chat-ficheiro {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .chat-ficheiro-btn {
+    width: 100%;
+    margin-top: 0.35rem;
+  }
+}

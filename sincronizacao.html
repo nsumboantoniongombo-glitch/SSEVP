@@ -136,13 +136,24 @@
           <button class="btn btn-primary" onclick="prepareShare()"><i class="fas fa-share-alt me-2"></i> Preparar Partilha</button>
           <div id="shareResult" class="mt-3" style="display:none;">
             <div class="import-export-card">
-              <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                 <small class="text-muted font-semibold uppercase">Código de Partilha (JSON)</small>
-                <button class="btn btn-outline btn-sm" onclick="downloadShare()"><i class="fas fa-download me-1"></i> Baixar ficheiro</button>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-primary btn-sm" id="btnPartilharChat" onclick="partilharNoChat()">
+                    <i class="fas fa-paper-plane me-1"></i> Partilhar no Chat
+                  </button>
+                  <button class="btn btn-outline btn-sm" onclick="downloadShare()">
+                    <i class="fas fa-download me-1"></i> Baixar ficheiro
+                  </button>
+                </div>
               </div>
               <textarea class="form-control" id="shareJson" rows="8" readonly></textarea>
             </div>
-            <p class="text-muted text-sm mt-2">Copie este código e envie ao colega (WhatsApp, e-mail, etc.).</p>
+            <p class="text-muted text-sm mt-2">
+              <i class="fas fa-paper-plane me-1"></i>
+              <strong>Partilhar no Chat</strong> envia os dados diretamente ao colega, que os importa com um clique.
+              Use <strong>Baixar ficheiro</strong> se preferir enviar por WhatsApp ou e-mail.
+            </p>
           </div>
         </div>
       </div>
@@ -237,6 +248,47 @@
       a.href = url
       a.download = 'ssevp_partilha_' + new Date().toISOString().slice(0,10) + '.json'
       a.click()
+    }
+
+    function partilharNoChat() {
+      const json = document.getElementById('shareJson').value
+      if (!json) { showAlert('syncMsg', 'error', 'Clique primeiro em "Preparar Partilha".'); return }
+      if (typeof chatPartilharDados !== 'function') {
+        showAlert('syncMsg', 'error', 'O chat não está disponível nesta página.')
+        return
+      }
+      let dados
+      try { dados = JSON.parse(json) } catch (e) {
+        showAlert('syncMsg', 'error', 'O código de partilha está inválido.')
+        return
+      }
+
+      const entrevistas = Array.isArray(dados.interviews) ? dados.interviews.length : 0
+      const inqueritos = Array.isArray(dados.surveys) ? dados.surveys.length : 0
+      if (!entrevistas && !inqueritos) {
+        showAlert('syncMsg', 'error', 'Não há registos para enviar neste período.')
+        return
+      }
+
+      const botao = document.getElementById('btnPartilharChat')
+      if (botao) { botao.disabled = true; botao.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> A enviar…' }
+      if (typeof showAlert === 'function') showAlert('syncMsg', 'info', 'A enviar a partilha para o chat…')
+
+      chatPartilharDados(dados, {
+        nome: 'partilha_ssevp_' + new Date().toISOString().slice(0, 10) + '.json',
+        entrevistas: entrevistas,
+        inqueritos: inqueritos,
+        periodo: syncFilter
+      })
+        .then(function() {
+          showAlert('syncMsg', 'success', 'Partilha enviada para o chat. O colega pode importá-la com um clique.')
+        })
+        .catch(function(erro) {
+          showAlert('syncMsg', 'error', 'Não foi possível enviar: ' + (erro && erro.message ? erro.message : 'erro desconhecido'))
+        })
+        .then(function() {
+          if (botao) { botao.disabled = false; botao.innerHTML = '<i class="fas fa-paper-plane me-2"></i> Partilhar no Chat' }
+        })
     }
 
     function lerFicheiroImport(input) {
