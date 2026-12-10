@@ -168,6 +168,9 @@
       document.getElementById('sidebarUserName').textContent = user.name
       document.getElementById('sidebarUserEmail').textContent = user.email
       document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
+      document.getElementById('userName').textContent = user.name
+      document.getElementById('userEmail').textContent = user.email
+      atualizarAvatars()
       setSyncTab('partilhar')
 
       const headerToggle = document.getElementById('header-toggle')

@@ -22,14 +22,17 @@
     </div>
     <div class="header-actions">
       <div class="user-dropdown" id="userDropdown">
-        <div class="user-avatar">U</div>
+        <div class="user-avatar" id="sidebarAvatar">U</div>
         <div class="user-info">
-          <div class="user-name">Utilizador</div>
-          <div class="user-email">email@exemplo.ao</div>
+          <div class="user-name" id="userName">Utilizador</div>
+          <div class="user-email" id="userEmail">email@exemplo.ao</div>
         </div>
       </div>
       <div class="dropdown-menu" id="userDropdownMenu">
-        <div class="dropdown-item" onclick="navigate('credenciais.html')">
+        <div class="dropdown-item" onclick="navigateAndClose('cadastro.html')">
+          <i class='fas fa-user-plus'></i> Cadastro de Contas
+        </div>
+        <div class="dropdown-item" onclick="navigateAndClose('credenciais.html')">
           <i class='fas fa-user-circle'></i> Minha Conta
         </div>
         <div class="divider"></div>
@@ -209,7 +212,19 @@
       document.getElementById('sidebarUserName').textContent = user.name
       document.getElementById('sidebarUserEmail').textContent = user.email
       document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
+      document.getElementById('userName').textContent = user.name
+      document.getElementById('userEmail').textContent = user.email
+      atualizarAvatars()
       loadDashboardStats()
+
+      const headerToggle = document.getElementById('header-toggle')
+      const navBar = document.getElementById('nav-bar')
+      headerToggle.addEventListener('click', () => {
+        navBar.classList.toggle('sidebarshow')
+      })
+      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
+        navBar.classList.remove('sidebarshow')
+      }))
     })
 
     let chartInstituicoes, chartDistribuicao

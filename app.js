@@ -424,3 +424,78 @@ window.formatDate = formatDate
 window.formatDateShort = formatDateShort
 window.showAlert = showAlert
 window.ROLE_LABELS = ROLE_LABELS
+
+// ---------- UPLOAD DE FOTO DE PERFIL ----------
+window.uploadFotoPerfil = function(fileInput, userId) {
+  const file = fileInput.files[0]
+  if (!file) return
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert('Arquivo muito grande. Máximo 5MB.')
+    return
+  }
+
+  if (!file.type.startsWith('image/')) {
+    alert('Selecione apenas arquivos de imagem.')
+    return
+  }
+
+  const reader = new FileReader()
+  reader.onload = function(e) {
+    const fotoBase64 = e.target.result
+    const users = getUsers()
+    const idx = users.findIndex(u => u.id === userId)
+    if (idx !== -1) {
+      users[idx].foto = fotoBase64
+      saveUsers(users)
+
+      // Atualizar sessão
+      const user = getCurrentUser()
+      if (user && user.id === userId) {
+        user.foto = fotoBase64
+        setCurrentUser(user)
+      }
+
+      // Atualizar avatars na página
+      atualizarAvatars()
+      alert('Foto de perfil atualizada com sucesso!')
+    }
+  }
+  reader.readAsDataURL(file)
+}
+
+window.atualizarAvatars = function() {
+  const user = getCurrentUser()
+  if (!user) return
+
+  const foto = user.foto || ''
+  const inicial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
+
+  // Atualizar avatar no cabeçalho
+  const avatarEl = document.getElementById('sidebarAvatar')
+  if (avatarEl) {
+    if (foto) {
+      avatarEl.style.backgroundImage = 'url(' + foto + ')'
+      avatarEl.style.backgroundSize = 'cover'
+      avatarEl.style.backgroundPosition = 'center'
+      avatarEl.textContent = ''
+    } else {
+      avatarEl.style.backgroundImage = ''
+      avatarEl.textContent = inicial
+    }
+  }
+
+  // Atualizar avatar no dropdown
+  const avatarDropdown = document.querySelector('.user-avatar')
+  if (avatarDropdown) {
+    if (foto) {
+      avatarDropdown.style.backgroundImage = 'url(' + foto + ')'
+      avatarDropdown.style.backgroundSize = 'cover'
+      avatarDropdown.style.backgroundPosition = 'center'
+      avatarDropdown.textContent = ''
+    } else {
+      avatarDropdown.style.backgroundImage = ''
+      avatarDropdown.textContent = inicial
+    }
+  }
+}
