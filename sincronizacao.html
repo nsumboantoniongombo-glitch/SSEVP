@@ -263,7 +263,7 @@
                 </span>
               </div>
             </div>
-            <p class="text-muted text-sm mb-2">Período: ${item.filter} ${item.data.filterValue?'• '+item.data.filterValue:''}</p>
+            <p class="text-muted text-sm mb-2">Período: ${item.filter} ${item.data && item.data.filterValue ? '• ' + item.data.filterValue : ''}</p>
             <p class="text-muted text-xs mb-2">${item.interviewsCount} entrevista(s) • ${item.surveysCount} inquérito(s) • Enviado em ${formatDateShort(item.importedAt)}</p>
             ${item.status === 'pending' ? `
               <div class="d-flex gap-2">
@@ -281,8 +281,13 @@
     function acceptImport(id) {
       const item = getSyncImports().find(i => i.id === id)
       if (!item) return
+      if (!item.data) {
+        showAlert('syncMsg', 'error', 'Os dados desta importação já não estão disponíveis. Peça ao colega para gerar uma nova partilha.')
+        return
+      }
       updateSyncImportStatus(id, 'accepted')
       mergeImportedData(item.data, getCurrentUser())
+      limparDadosImportacao(id)
       loadImports()
       showAlert('syncMsg', 'success', 'Dados importados e mesclados com sucesso!')
     }

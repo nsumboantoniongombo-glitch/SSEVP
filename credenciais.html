@@ -115,7 +115,7 @@
                   <label class="form-label mb-1" for="credPhoto">Foto de perfil</label>
                   <input type="file" accept="image/*" class="form-control form-control-sm" id="credPhoto"
                          onchange="uploadFotoPerfil(this, getCurrentUser().id)">
-                  <div class="form-text">JPG, PNG ou WebP até 20 MB.</div>
+                  <div class="form-text">JPG, PNG ou WebP até 20 MB. A foto fica guardada no sistema (IndexedDB), não no localStorage.</div>
                 </div>
               </div>
               <form id="credForm">
