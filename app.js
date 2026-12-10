@@ -425,6 +425,40 @@ window.formatDateShort = formatDateShort
 window.showAlert = showAlert
 window.ROLE_LABELS = ROLE_LABELS
 
+// ---------- ATUALIZAR USUÁRIO NA UI (seguro) ----------
+window.atualizarUsuarioNaUI = function() {
+  const user = getCurrentUser()
+  if (!user) return
+
+  // Atualizar elementos se existirem
+  const elNome = document.getElementById('userName')
+  if (elNome) elNome.textContent = user.name || ''
+  
+  const elEmail = document.getElementById('userEmail')
+  if (elEmail) elEmail.textContent = user.email || ''
+
+  const elSidebarNome = document.getElementById('sidebarUserName')
+  if (elSidebarNome) elSidebarNome.textContent = user.name || ''
+
+  const elSidebarEmail = document.getElementById('sidebarUserEmail')
+  if (elSidebarEmail) elSidebarEmail.textContent = user.email || ''
+
+  const elAvatar = document.getElementById('sidebarAvatar')
+  if (elAvatar) {
+    const foto = user.foto || ''
+    const inicial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
+    if (foto) {
+      elAvatar.style.backgroundImage = 'url(' + foto + ')'
+      elAvatar.style.backgroundSize = 'cover'
+      elAvatar.style.backgroundPosition = 'center'
+      elAvatar.textContent = ''
+    } else {
+      elAvatar.style.backgroundImage = ''
+      elAvatar.textContent = inicial
+    }
+  }
+}
+
 // ---------- UPLOAD DE FOTO DE PERFIL ----------
 window.uploadFotoPerfil = function(fileInput, userId) {
   const file = fileInput.files[0]

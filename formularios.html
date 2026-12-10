@@ -133,6 +133,62 @@
     </div>
   </div>
 
+  <!-- Modal Nova Entrevista -->
+  <div class="modal fade" id="formModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="formModalTitle">Nova Entrevista</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="formModalForm">
+            <div class="form-group mb-3">
+              <label class="form-label">Instituição</label>
+              <select class="form-select" id="formInst" required></select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">Tipo de entrevistado</label>
+              <select class="form-select" id="formRole" required onchange="updateFormFields()">
+                <option value="diretor">Director / Comandante / Responsável Institucional (C1)</option>
+                <option value="motorista">Motorista de Viatura Prioritária (C2)</option>
+                <option value="tecnico">Responsável Técnico (C3)</option>
+                <option value="outro">Outro Responsável</option>
+              </select>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label">Nome (opcional)</label>
+                <input type="text" class="form-control" id="formName">
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Data</label>
+                <input type="date" class="form-control" id="formData" required>
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">Local</label>
+              <input type="text" class="form-control" id="formLocal" required placeholder="Ex: Gabinete do Diretor">
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">Entrevistador</label>
+              <input type="text" class="form-control" id="formEntrevistador" required placeholder="Seu nome">
+            </div>
+            <div id="formExtraFields"></div>
+            <div class="form-group mb-3">
+              <label class="form-label">Perguntas da entrevista</label>
+              <div id="formQuestions"></div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="saveInterview()">Guardar Entrevista</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script src="app.js"></script>
   <script>
@@ -145,6 +201,8 @@
       document.getElementById('userName').textContent = user.name
       document.getElementById('userEmail').textContent = user.email
       atualizarAvatars()
+      document.getElementById('formEntrevistador').value = user.name
+      document.getElementById('formData').value = new Date().toISOString().split('T')[0]
       loadFilterInstitutions()
       loadInterviews()
 
