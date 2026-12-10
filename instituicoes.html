@@ -21,13 +21,16 @@
     </div>
     <div class="header-actions">
       <div class="user-dropdown" id="userDropdown">
-        <div class="user-avatar">U</div>
+        <div class="user-avatar" id="sidebarAvatar">U</div>
         <div class="user-info">
-          <div class="user-name">Utilizador</div>
-          <div class="user-email">email@exemplo.ao</div>
+          <div class="user-name" id="userName">Utilizador</div>
+          <div class="user-email" id="userEmail">email@exemplo.ao</div>
         </div>
       </div>
       <div class="dropdown-menu" id="userDropdownMenu">
+        <div class="dropdown-item" onclick="navigateAndClose('cadastro.html')">
+          <i class='fas fa-user-plus'></i> Cadastro de Contas
+        </div>
         <div class="dropdown-item" onclick="navigateAndClose('credenciais.html')">
           <i class='fas fa-user-circle'></i> Minha Conta
         </div>
@@ -101,7 +104,9 @@
           <p class="section-subtitle">Gerencie as instituições parceiras. Clique numa para ver entrevistas.</p>
         </div>
         <div class="d-flex justify-content-end">
-          <button class="btn btn-primary" onclick="navigateAndClose('')">Nova Instituição</button>
+          <button class="btn btn-primary" onclick="openAddModal()">
+            <i class="fas fa-plus me-2"></i> Nova Instituição
+          </button>
         </div>
       </div>
 
@@ -215,6 +220,9 @@
       headerToggle.addEventListener('click', () => {
         navBar.classList.toggle('sidebarshow')
       })
+      document.querySelectorAll('.nav_link').forEach(n => n.addEventListener('click', () => {
+        navBar.classList.remove('sidebarshow')
+      }))
     })
 
     function loadInstitutions() {
