@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "package.json", "use": "@vercel/next" }
+  ],
+  "routes": [
+    { "src": "/dashboard/:path*", "dest": "/dashboard" },
+    { "src": "/login", "dest": "/login" },
+    { "src": "/(.*)", "dest": "/" }
+  ],
+  "framework": "nextjs",
+  "regions": ["gru1"]
+}
