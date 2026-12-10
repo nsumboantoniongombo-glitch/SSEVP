@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { addInterview } from "@/lib/data"
+import { getSession } from "@/lib/auth"
 import { X, Mail, Phone, MapPin, User, Clock, Building, FileText } from "lucide-react"
 
 type RoleType = "diretor" | "motorista" | "tecnico" | "outro"
@@ -132,12 +133,15 @@ export default function InterviewForm({ open, onClose, institutionId, institutio
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!institutionId || !institutionName) return
+    const user = getSession()
     setSubmitting(true)
     setTimeout(() => {
       addInterview({
         institutionId,
         institutionName,
         role,
+        userId: user?.id || "",
+        userName: user?.name || "",
         name: formData.nome || undefined,
         cargo: formData.cargo || undefined,
         departamento: formData.departamento || undefined,

@@ -8,6 +8,7 @@ export type User = {
   password: string
   role: "admin"
   createdAt: string
+  deviceId?: string
 }
 
 export function getUsers(): User[] {
@@ -57,10 +58,27 @@ export function registerUser(userData: Omit<User, "id" | "createdAt">): User | n
   const newUser: User = {
     ...userData,
     id: crypto.randomUUID(),
+    deviceId: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
   }
   saveUsers([...users, newUser])
   return newUser
+}
+
+export function updateUserCredentials(
+  userId: string,
+  updates: Partial<Pick<User, "name" | "email" | "password">>
+): User | null {
+  const users = getUsers()
+  const idx = users.findIndex((u) => u.id === userId)
+  if (idx === -1) return null
+  users[idx] = { ...users[idx], ...updates }
+  saveUsers(users)
+  return users[idx]
+}
+
+export function getOtherAdmins(currentUserId: string): User[] {
+  return getUsers().filter((u) => u.id !== currentUserId)
 }
 
 export function seedDefaultUsers() {
@@ -73,6 +91,7 @@ export function seedDefaultUsers() {
       email: "nsumbo@kimpa vita.ao",
       password: "ssevp2026",
       role: "admin",
+      deviceId: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
     },
     {
@@ -81,6 +100,7 @@ export function seedDefaultUsers() {
       email: "clemente@kimpa vita.ao",
       password: "ssevp2026",
       role: "admin",
+      deviceId: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
     },
   ]

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { addCitizenSurvey } from "@/lib/data"
+import { getSession } from "@/lib/auth"
 import { X, Users, FileText, Building2 } from "lucide-react"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -78,12 +79,15 @@ export default function CidadaosPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    const user = getSession()
     setSubmitting(true)
     setTimeout(() => {
       addCitizenSurvey({
         faixaEtaria: form.faixaEtaria || "",
         ocupacao: form.ocupacao || "",
         relacaoTransito: form.relacaoTransito || "",
+        userId: user?.id || "",
+        userName: user?.name || "",
         responses: form,
       })
       setSubmitting(false)

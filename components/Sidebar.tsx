@@ -15,7 +15,12 @@ import {
   Building2,
   UserPlus,
   Mail,
-} from "lucide-react"
+  Share2,
+  Download,
+  Upload,
+  Settings,
+  RefreshCw,
+} from "lucide.react"
 import { getSession, clearSession } from "@/lib/auth"
 
 const NAV = [
@@ -24,6 +29,8 @@ const NAV = [
   { name: "Entrevistas (Inst.)", href: "/dashboard/formularios", icon: FileText },
   { name: "Cidadãos (Inquérito)", href: "/dashboard/cidadaos", icon: Users },
   { name: "Relatórios PDF/CSV", href: "/dashboard/relatorios", icon: BarChart3 },
+  { name: "Partilhar/Importar", href: "/dashboard/sincronizacao", icon: Share2 },
+  { name: "Minhas Credenciais", href: "/dashboard/credenciais", icon: Settings },
   { name: "Cadastro de Contas", href: "/dashboard/cadastro", icon: UserPlus },
 ]
 

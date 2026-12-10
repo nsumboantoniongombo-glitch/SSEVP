@@ -9,15 +9,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts"
 import {
-  Building2,
-  Users,
-  FileText,
-  BarChart3,
-  Users as UsersIcon,
-  FileText as FileIcon,
-} from "lucide-react"
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell
+} from "recharts"
+import {
+  Building2, Users, FileText, BarChart3, Users as UsersIcon,
+  FileText as FileIcon, Share2, RefreshCw, Mail
+} from "lucide.react"
+import Link from "next/link"
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"]
 
@@ -27,12 +26,14 @@ export default function DashboardPage() {
     entrevistas: 0,
     cidadaos: 0,
     porTipo: [] as { name: string; value: number }[],
+    importados: 0,
   })
 
   useEffect(() => {
     const insts = getInstitutions()
     const entrevistas = getInterviews()
     const cidadaos = getCitizenSurveys()
+    const importados = entrevistas.filter((i) => i._importedFrom).length + cidadaos.filter((s) => s._importedFrom).length
 
     const porTipo = [
       { name: "Hospital", value: insts.filter((i) => i.type === "hospital").length },
@@ -41,13 +42,14 @@ export default function DashboardPage() {
       { name: "Viação e Trânsito", value: insts.filter((i) => i.type === "viacao_transito").length },
     ]
 
-    setStats({ instituicoes: insts.length, entrevistas: entrevistas.length, cidadaos: cidadaos.length, porTipo })
+    setStats({ instituicoes: insts.length, entrevistas: entrevistas.length, cidadaos: cidadaos.length, porTipo, importados })
   }, [])
 
   const cards = [
     { title: "Instituições Cadastradas", value: stats.instituicoes, icon: Building2, color: "bg-blue-500" },
     { title: "Entrevistas Realizadas", value: stats.entrevistas, icon: FileText, color: "bg-indigo-500" },
     { title: "Inquéritos a Cidadãos", value: stats.cidadaos, icon: Users, color: "bg-green-500" },
+    { title: "Dados Importados", value: stats.importados, icon: Share2, color: "bg-purple-500" },
   ]
 
   return (
@@ -55,11 +57,11 @@ export default function DashboardPage() {
       <div>
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Dashboard SSEVP</h2>
         <p className="text-slate-600 dark:text-slate-400">
-          Acompanhe o progresso da recolha de dados para o TFC. Visualize estatísticas por instituição e gere relatórios para o capítulo de análise e interpretação de dados.
+          Acompanhe o progresso da recolha de dados para o TFC. Visualize estatísticas por instituição, gerencie sincronização com o colega e gere relatórios para o capítulo de análise e interpretação de dados.
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-4">
         {cards.map((card) => (
           <Card key={card.title} className="border-t-2 border-t-transparent">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -107,6 +109,7 @@ export default function DashboardPage() {
                     data={[
                       { name: "Entrevistas", value: stats.entrevistas },
                       { name: "Inquéritos Cidadãos", value: stats.cidadaos },
+                      { name: "Importados", value: stats.importados },
                     ]}
                     cx="50%"
                     cy="50%"
@@ -128,6 +131,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between text-xs text-slate-500">
               <span>Total Entrevistas: {stats.entrevistas}</span>
               <span>Total Inquéritos: {stats.cidadaos}</span>
+              <span>Importados: {stats.importados}</span>
             </div>
           </CardFooter>
         </Card>
@@ -136,13 +140,45 @@ export default function DashboardPage() {
       <div className="grid gap-6 md:grid-cols-3">
         <Card>
           <CardHeader>
+            <CardTitle>Sincronização Rápida</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-semibold text-slate-900 dark:text-white">Partilhar dados com colega</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  Exporte entrevistas e inquéritos por período e envie ao outro admin.
+                </div>
+              </div>
+              <Link
+                href="/dashboard/sincronizacao"
+                className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+              >
+                Ir para Partilha <Mail className="w-3 h-3" />
+              </Link>
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-semibold text-slate-900 dark:text-white">Importar dados do colega</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  Receba o JSON do colega, envie pedido e mescle os dados no seu painel.
+                </div>
+              </div>
+              <Link
+                href="/dashboard/sincronizacao"
+                className="text-sm text-blue-600 hover:underline flex items-center gap-1"
+              >
+                Ir para Importação <RefreshCw className="w-3 h-3" />
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
             <CardTitle>Próximos Passos</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-slate-600 dark:text-slate-400">
-            <div className="flex items-start gap-3">
-              <FileText className="w-4 h-4 mt-0.5 text-blue-500" />
-              <span>Preencha cadastro de contas (se necessário)</span>
-            </div>
             <div className="flex items-start gap-3">
               <Building2 className="w-4 h-4 mt-0.5 text-green-500" />
               <span>Cadastre as instituições (Hospital, Bombeiros, Polícia, Viação)</span>
