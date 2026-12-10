@@ -61,7 +61,7 @@ function getUsers() {
 }
 
 function saveUsers(users) {
-  setData(KEYS.users, users)
+  return setData(KEYS.users, users)
 }
 
 function authenticate(email, password) {
@@ -503,8 +503,9 @@ window.uploadFotoPerfil = function(fileInput, userId) {
   const file = fileInput.files[0]
   if (!file) return
 
-  if (file.size > 5 * 1024 * 1024) {
-    alert('Arquivo muito grande. Máximo 5MB.')
+  // Limite de 20 MB no ficheiro original; a imagem é comprimida antes de guardar.
+  if (file.size > 20 * 1024 * 1024) {
+    alert('Arquivo muito grande. Máximo 20MB.')
     return
   }
 
@@ -517,25 +518,6 @@ window.uploadFotoPerfil = function(fileInput, userId) {
   reader.onload = function(e) {
     const img = new Image()
     img.onload = function() {
-      // Redimensionar/comprimir para não encher o localStorage
-      const maxLado = 400
-      let w = img.width
-      let h = img.height
-      const escala = Math.min(1, maxLado / Math.max(w, h || 1))
-      w = Math.max(1, Math.round(w * escala))
-      h = Math.max(1, Math.round(h * escala))
-
-      let fotoBase64
-      try {
-        const canvas = document.createElement('canvas')
-        canvas.width = w
-        canvas.height = h
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h)
-        fotoBase64 = canvas.toDataURL('image/jpeg', 0.82)
-      } catch (err) {
-        fotoBase64 = e.target.result
-      }
-
       const users = getUsers()
       const idx = users.findIndex(u => u.id === userId)
       if (idx === -1) {
@@ -543,9 +525,44 @@ window.uploadFotoPerfil = function(fileInput, userId) {
         return
       }
 
+      // Comprime para um tamanho pequeno antes de guardar
+      const comprimir = function(maxLado, qualidade) {
+        let w = img.width
+        let h = img.height
+        const escala = Math.min(1, maxLado / Math.max(w, h || 1))
+        w = Math.max(1, Math.round(w * escala))
+        h = Math.max(1, Math.round(h * escala))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h)
+        return canvas.toDataURL('image/jpeg', qualidade)
+      }
+
+      let fotoBase64
+      try {
+        fotoBase64 = comprimir(400, 0.82)
+      } catch (err) {
+        fotoBase64 = e.target.result
+      }
+
       users[idx].foto = fotoBase64
-      if (!saveUsers(users)) {
-        alert('Não foi possível guardar a foto (armazenamento cheio). Tente uma imagem mais pequena.')
+      let gravou = saveUsers(users)
+
+      // Se o armazenamento estiver no limite, tenta uma versão mais leve
+      if (!gravou) {
+        try {
+          fotoBase64 = comprimir(200, 0.6)
+        } catch (err) {
+          fotoBase64 = e.target.result
+        }
+        users[idx].foto = fotoBase64
+        gravou = saveUsers(users)
+      }
+
+      if (!gravou) {
+        alert('Não foi possível guardar a foto porque o armazenamento do navegador está no limite. Exporte ou elimine registos antigos e tente novamente.')
+        if (fileInput) fileInput.value = ''
         return
       }
 
