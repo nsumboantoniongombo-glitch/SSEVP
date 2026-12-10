@@ -503,8 +503,8 @@ window.uploadFotoPerfil = function(fileInput, userId) {
   const file = fileInput.files[0]
   if (!file) return
 
-  if (file.size > 5 * 1024 * 1024) {
-    alert('Arquivo muito grande. Máximo 5MB.')
+  if (file.size > 20 * 1024 * 1024) {
+    alert('Arquivo muito grande. Máximo 20MB.')
     return
   }
 
