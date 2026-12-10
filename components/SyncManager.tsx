@@ -12,7 +12,7 @@ import {
   mergeImportedData,
 } from "@/lib/data"
 import { getSession, getOtherAdmins } from "@/lib/auth"
-import { Share2, Download, Upload, Mail, Clock, Calendar, Users, Check, X, ArrowRight } from "lucide-react"
+import { Share2, Download, Upload, Mail, Clock, Calendar, Users, Check, X, ArrowRight } from "lucide.react"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -36,12 +36,13 @@ export default function SyncManager() {
 
   const admin = user?.id ? otherAdmins.find((a) => a.id === user.id) : undefined
 
-  // Inicializar
   if (user) {
     setExports(getSyncExports().filter((e) => e.exportedBy === user.id))
     setImports(getSyncImports().filter((i) => i.importedBy === user.id || i.sourceUserId === user.id))
     setOtherAdmins(getOtherAdmins(user.id))
   }
+
+  const formatDate = (iso: string) => new Date(iso).toLocaleString("pt-AO")
 
   const handleShare = () => {
     if (!user) return
@@ -111,8 +112,6 @@ export default function SyncManager() {
     a.click()
     URL.revokeObjectURL(url)
   }
-
-  const formatDate = (iso: string) => new Date(iso).toLocaleString("pt-AO")
 
   return (
     <div className="space-y-6">

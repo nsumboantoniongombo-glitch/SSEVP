@@ -14,7 +14,7 @@ import {
 import jsPDF from "jspdf"
 import "jspdf-autotable"
 import Papa from "papaparse"
-import { Download, FileText, BarChart3, Users, Print, Filter, RefreshCw, Share2 } from "lucide-react"
+import { Download, FileText, BarChart3, Users, Print, Filter, Share2 } from "lucide-react"
 import Link from "next/link"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -127,8 +127,6 @@ export default function RelatoriosPage() {
     setIncludeImported(choice === "importados")
     performExport(format)
   }
-
-  const formatDate = (iso: string) => new Date(iso).toLocaleString("pt-AO")
 
   return (
     <div className="space-y-6">
