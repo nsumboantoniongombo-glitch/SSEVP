@@ -1,0 +1,364 @@
+/* SSEVP - Estilo do Menu Lateral Profissional (Baseado no exemplo) */
+
+/* Variáveis do menu */
+:root {
+  --header-height: 3.5rem;
+  --nav-width: 68px;
+  --nav-width-expanded: 260px;
+  --first-color: #1e293b;
+  --first-color-dark: #0f172a;
+  --first-color-light: #afa5d9;
+  --white-color: #ffffff;
+  --body-font: 'Segoe UI', Roboto, sans-serif;
+  --normal-font-size: 0.9375rem;
+  --z-fixed: 100;
+}
+
+/* Reset e base */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--body-font);
+  font-size: var(--normal-font-size);
+  background: var(--gray-50);
+  overflow-x: hidden;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* ===== HEADER ===== */
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  background-color: var(--white);
+  z-index: var(--z-fixed);
+  transition: 0.5s;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+.header_toggle {
+  color: var(--first-color);
+  font-size: 1.5rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  transition: var(--transition-fast);
+}
+
+.header_toggle:hover {
+  background: var(--gray-100);
+  color: var(--primary);
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--dark);
+  text-decoration: none;
+}
+
+.header-brand i {
+  color: var(--primary);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-dropdown {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  border: 1px solid var(--border);
+}
+
+.user-dropdown:hover {
+  background: var(--gray-50);
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  background: var(--primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--dark);
+  line-height: 1;
+}
+
+.user-email {
+  font-size: 0.75rem;
+  color: var(--gray-500);
+  line-height: 1;
+}
+
+.user-dropdown::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid var(--gray-500);
+  transition: var(--transition-fast);
+}
+
+.user-dropdown.show::after {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  min-width: 200px;
+  margin-top: 8px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+  padding: 0.5rem 0;
+  z-index: 1050;
+  display: none;
+}
+
+.dropdown-menu.show {
+  display: block;
+  animation: fadeIn 0.2s ease;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.75rem 1rem;
+  color: var(--gray-700);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: var(--transition-fast);
+  cursor: pointer;
+}
+
+.dropdown-item:hover {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.dropdown-item i {
+  width: 20px;
+  text-align: center;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0.5rem 0;
+}
+
+/* ===== SIDEBAR ===== */
+.l-navbar {
+  position: fixed;
+  top: var(--header-height);
+  left: -300px;
+  width: var(--nav-width);
+  height: calc(100vh - var(--header-height));
+  background-color: var(--dark);
+  padding: 1.5rem 1rem 0 0;
+  transition: 0.3s;
+  z-index: var(--z-fixed);
+  overflow-y: auto;
+}
+
+.l-navbar.show {
+  left: 0;
+}
+
+.nav {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.25rem;
+}
+
+.nav_logo {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  column-gap: 1rem;
+  padding: 0.5rem 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.nav_logo-icon {
+  font-size: 1.25rem;
+  color: var(--white-color);
+}
+
+.nav_logo-name {
+  color: var(--white-color);
+  font-weight: 700;
+}
+
+.nav_link {
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  column-gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  color: #cbd5e1;
+  margin-bottom: 0.5rem;
+  transition: 0.3s;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.nav_link:hover {
+  color: var(--white-color);
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.nav_link.active {
+  color: var(--white-color);
+  background: var(--primary);
+}
+
+.nav_link.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background-color: var(--primary);
+}
+
+.nav_icon {
+  font-size: 1.25rem;
+}
+
+.nav_name {
+  font-weight: 500;
+}
+
+.sidebarshow {
+  left: 0;
+}
+
+.body-pd {
+  padding-left: calc(var(--nav-width) + 1rem);
+}
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  margin-left: 0;
+  padding: 1.5rem;
+  min-height: 100vh;
+  transition: var(--transition);
+  width: 100%;
+}
+
+@media screen and (min-width: 768px) {
+  body {
+    padding-left: calc(var(--nav-width) + 1rem);
+  }
+  
+  .header {
+    padding: 0 2rem 0 calc(var(--nav-width) + 2rem);
+  }
+  
+  .l-navbar {
+    left: 0;
+    padding: 1rem 1rem 0 0;
+  }
+  
+  .sidebarshow {
+    width: calc(var(--nav-width) + 156px);
+  }
+  
+  .main-content {
+    padding-left: calc(var(--nav-width) + 1rem);
+  }
+}
+
+/* Botões de ação globais */
+.btn-global {
+  position: fixed;
+  top: 70px;
+  right: 20px;
+  z-index: 200;
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .btn-global {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
