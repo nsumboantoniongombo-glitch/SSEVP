@@ -158,12 +158,37 @@ function chatGuardar() {
 
 function chatAdicionar(msg) {
   if (!msg || !msg.id) return false
+  if (chatApagadas().indexOf(msg.id) !== -1) return false
   const lista = chatCarregar()
   if (lista.some(function(m) { return m.id === msg.id })) return false
   lista.push(msg)
   lista.sort(function(a, b) { return String(a.at).localeCompare(String(b.at)) })
   chatGuardar()
   return true
+}
+
+// ------------------------------------------------------- mensagens apagadas
+// Guarda os ids apagados para que não voltem a aparecer numa sincronização.
+const CHAT_CHAVE_APAGADAS = 'ssevp_chat_apagadas'
+const CHAT_LIMITE_APAGADAS = 600
+
+function chatApagadas() {
+  try {
+    const raw = localStorage.getItem(CHAT_CHAVE_APAGADAS)
+    const lista = raw ? JSON.parse(raw) : []
+    return Array.isArray(lista) ? lista : []
+  } catch (e) {
+    return []
+  }
+}
+
+function chatMarcarApagadas(ids) {
+  const atuais = chatApagadas()
+  const conjunto = new Set(atuais)
+  ;(ids || []).forEach(function(id) { if (id) conjunto.add(id) })
+  let final = Array.from(conjunto)
+  if (final.length > CHAT_LIMITE_APAGADAS) final = final.slice(final.length - CHAT_LIMITE_APAGADAS)
+  try { localStorage.setItem(CHAT_CHAVE_APAGADAS, JSON.stringify(final)) } catch (e) { /* ignorar */ }
 }
 
 // ------------------------------------------------------------ não lidas
@@ -578,6 +603,7 @@ function chatRenderizar() {
     }
     const minha = !!u && m.fromEmail === u.email
     const hora = data.toLocaleTimeString('pt-AO', { hour: '2-digit', minute: '2-digit' })
+    const escolhida = _chatSelecionando && _chatEscolhidas.has(m.id)
 
     let conteudo
     if (m.tipo === 'ficheiro' || m.tipo === 'partilha') {
@@ -587,7 +613,10 @@ function chatRenderizar() {
     }
 
     html +=
-      '<div class="chat-linha ' + (minha ? 'minha' : 'outra') + '">' +
+      '<div class="chat-linha ' + (minha ? 'minha' : 'outra') +
+        (_chatSelecionando ? ' modo-selecao' : '') + (escolhida ? ' escolhida' : '') +
+        '" data-msg-id="' + chatEscaparHtml(m.id) + '">' +
+        (_chatSelecionando ? '<span class="chat-check"><i class="fas fa-check"></i></span>' : '') +
         '<div class="chat-balao">' +
           (minha ? '' : '<div class="chat-autor">' + chatEscaparHtml(m.fromName || 'Administrador') + '</div>') +
           conteudo +
@@ -598,6 +627,84 @@ function chatRenderizar() {
 
   lista.innerHTML = html
   lista.scrollTop = lista.scrollHeight
+}
+
+// --------------------------------------------------------- apagar mensagens
+let _chatSelecionando = false
+let _chatEscolhidas = new Set()
+
+function chatSelecionarModo(ligar) {
+  _chatSelecionando = !!ligar
+  if (!_chatSelecionando) _chatEscolhidas = new Set()
+  const barra = document.getElementById('chatSelecaoBar')
+  if (barra) barra.style.display = _chatSelecionando ? 'block' : 'none'
+  const btn = document.getElementById('chatBtnSelecionar')
+  if (btn) btn.classList.toggle('btn-primary', _chatSelecionando)
+  chatAtualizarBarraSelecao()
+  if (typeof chatRenderizar === 'function') chatRenderizar()
+}
+
+function chatAtualizarBarraSelecao() {
+  const info = document.getElementById('chatSelecaoInfo')
+  if (info) info.textContent = String(_chatEscolhidas.size)
+  const btn = document.getElementById('chatBtnEliminarEscolhidas')
+  if (btn) btn.disabled = _chatEscolhidas.size === 0
+}
+
+function chatAlternarEscolha(id) {
+  if (!id) return
+  if (_chatEscolhidas.has(id)) _chatEscolhidas.delete(id)
+  else _chatEscolhidas.add(id)
+  const linha = document.querySelector('.chat-linha[data-msg-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]')
+  if (linha) linha.classList.toggle('escolhida', _chatEscolhidas.has(id))
+  chatAtualizarBarraSelecao()
+}
+
+function chatSelecionarTodas() {
+  const todas = chatCarregar().map(function(m) { return m.id })
+  if (_chatEscolhidas.size === todas.length) _chatEscolhidas = new Set()
+  else _chatEscolhidas = new Set(todas)
+  chatAtualizarBarraSelecao()
+  chatRenderizar()
+}
+
+function chatEliminarEscolhidas() {
+  const n = _chatEscolhidas.size
+  if (!n) return
+  if (!confirm('Eliminar ' + n + ' mensagem(ns) deste dispositivo?\n\nNota: as mensagens continuam visíveis no dispositivo do colega.')) return
+
+  const ids = Array.from(_chatEscolhidas)
+  _chatMsgs = chatCarregar().filter(function(m) { return !_chatEscolhidas.has(m.id) })
+  chatMarcarApagadas(ids)
+  chatGuardar()
+  chatSelecionarModo(false)
+  chatAtualizarBadge()
+  chatDefinirEstado('')
+}
+
+function chatLimparConversa() {
+  const total = chatCarregar().length
+  if (!total) {
+    alert('A conversa já está vazia neste dispositivo.')
+    return
+  }
+  if (!confirm('Limpar toda a conversa deste dispositivo?\n\n' + total + ' mensagem(ns) serão apagadas aqui.\n\n' +
+    'As mensagens continuam no dispositivo do colega e não podem ser recuperadas neste depois de apagadas.')) return
+
+  const ids = chatCarregar().map(function(m) { return m.id })
+  _chatMsgs = []
+  chatMarcarApagadas(ids)
+  chatGuardar()
+
+  // Impede que as mensagens antigas voltem a ser descarregadas do servidor
+  const agora = Math.floor(Date.now() / 1000)
+  chatGuardarSince(Math.max(1, agora - 5))
+
+  chatSelecionarModo(false)
+  chatAtualizarBadge()
+  chatRenderizar()
+  chatDefinirEstado('Conversa limpa neste dispositivo')
+  setTimeout(function() { chatDefinirEstado('') }, 4000)
 }
 
 function chatInjetarInterface() {
@@ -704,6 +811,11 @@ window.chatRenderizar = chatRenderizar
 window.chatDescarregar = chatDescarregar
 window.chatImportarPartilha = chatImportarPartilha
 window.chatEnviarFicheiro = chatEnviarFicheiro
+window.chatSelecionarModo = chatSelecionarModo
+window.chatSelecionarTodas = chatSelecionarTodas
+window.chatAlternarEscolha = chatAlternarEscolha
+window.chatEliminarEscolhidas = chatEliminarEscolhidas
+window.chatLimparConversa = chatLimparConversa
 
 // ------------------------------------------------- envio de ficheiros (UI)
 window.chatFicheiroEscolhido = function(input) {
@@ -735,13 +847,27 @@ window.chatFicheiroEscolhido = function(input) {
     })
 }
 
-// Cliques nos cartoes de ficheiro/partilha (delegacao de eventos)
+// Cliques no chat: selecao de mensagens e acoes dos cartoes de ficheiro
 document.addEventListener('click', function(ev) {
-  const alvo = ev.target && ev.target.closest ? ev.target.closest('[data-chat-acao]') : null
-  if (!alvo) return
+  const alvo = ev.target
+
+  // Modo de selecao: clicar numa mensagem marca/desmarca
+  if (typeof _chatSelecionando !== 'undefined' && _chatSelecionando) {
+    const linha = alvo && alvo.closest ? alvo.closest('.chat-linha[data-msg-id]') : null
+    if (linha) {
+      ev.preventDefault()
+      chatAlternarEscolha(linha.getAttribute('data-msg-id'))
+      return
+    }
+    const botaoFicheiro = alvo && alvo.closest ? alvo.closest('[data-chat-acao]') : null
+    if (botaoFicheiro) { ev.preventDefault(); return }
+  }
+
+  const botao = alvo && alvo.closest ? alvo.closest('[data-chat-acao]') : null
+  if (!botao) return
   ev.preventDefault()
-  const acao = alvo.getAttribute('data-chat-acao')
-  const id = alvo.getAttribute('data-chat-id')
+  const acao = botao.getAttribute('data-chat-acao')
+  const id = botao.getAttribute('data-chat-id')
   if (acao === 'importar') chatImportarPartilha(id)
   else chatDescarregar(id)
 })
