@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { authenticate, seedDefaultUsers } from "@/lib/auth"
-import { Mail, Lock, ShieldCheck, User, ArrowRight } from "lucide-react"
+import { Mail, Lock, ShieldCheck, ArrowRight } from "lucide-react"
 import Link from "next/link"
 
-function Card({ children, className }: { children: React.ReactNode; className?: string }) {
+function LoginCard({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 shadow-lg p-8 md:p-12 ${className}`}>
       {children}
@@ -24,7 +24,7 @@ export default function LoginPage() {
     seedDefaultUsers()
   }, [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError("")
@@ -34,20 +34,20 @@ export default function LoginPage() {
       localStorage.setItem("ssevp_session", JSON.stringify(user))
       router.push("/dashboard")
     } else {
-      setError("E-mail ou senha inválidos.")
+      setError("E-mail ou senha invalidos.")
     }
   }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 px-4">
-      <Card className="w-full max-w-md">
+      <LoginCard className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center mx-auto mb-4">
             <ShieldCheck className="w-6 h-6 text-white" />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Bem-vindo ao SSEVP</h2>
           <p className="text-slate-600 dark:text-slate-400 mt-2">
-            Sistema de Sinalização de Emergência para Viaturas com Privilégio<br />
+            Sistema de Sinalizacao de Emergencia para Viaturas com Privilegio<br />
             Painel Administrativo - TFC Universidade Kimpa Vita
           </p>
         </div>
@@ -101,7 +101,7 @@ export default function LoginPage() {
 
         <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-700 text-center">
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Contas pré-cadastradas:<br />
+            Contas pre-cadastradas:<br />
             <span className="text-sm font-medium text-slate-900 dark:text-white">
               nsumbo@kimpa vita.ao / clemente@kimpa vita.ao
             </span><br />
@@ -114,7 +114,7 @@ export default function LoginPage() {
             Criar nova conta de administrador →
           </Link>
         </div>
-      </div>
+      </LoginCard>
     </div>
   )
 }

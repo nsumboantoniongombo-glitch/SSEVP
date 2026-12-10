@@ -12,15 +12,8 @@ import {
   mergeImportedData,
 } from "@/lib/data"
 import { getSession, getOtherAdmins } from "@/lib/auth"
-import { Share2, Download, Upload, Mail, Clock, Calendar, Users, Check, X, ArrowRight } from "lucide.react"
-
-function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 shadow-sm p-6 ${className}`}>
-      {children}
-    </div>
-  )
-}
+import { Share2, Download, Upload, Mail, Users, Check, X } from "lucide.react"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 
 export default function SyncManager() {
   const user = getSession()
@@ -33,8 +26,6 @@ export default function SyncManager() {
   const [shareJson, setShareJson] = useState<string>("")
   const [importJson, setImportJson] = useState<string>("")
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
-
-  const admin = user?.id ? otherAdmins.find((a) => a.id === user.id) : undefined
 
   if (user) {
     setExports(getSyncExports().filter((e) => e.exportedBy === user.id))
@@ -59,7 +50,7 @@ export default function SyncManager() {
       const parsed = JSON.parse(importJson) as ReturnType<typeof createSyncExport>
       const targetAdmin = otherAdmins.find((a) => a.id === parsed.exportedBy)
       if (!targetAdmin) {
-        setMessage({ type: "error", text: "Não foi possível identificar o utilizador origem." })
+        setMessage({ type: "error", text: "Nao foi possivel identificar o utilizador origem." })
         return
       }
       createSyncImport(
@@ -72,9 +63,9 @@ export default function SyncManager() {
       )
       setImportJson("")
       setImports(getSyncImports().filter((i) => i.importedBy === user.id || i.sourceUserId === user.id))
-      setMessage({ type: "success", text: "Pedido de importação enviado ao colega. Aguarde a aceitação." })
+      setMessage({ type: "success", text: "Pedido de importacao enviado ao colega. Aguarde a aceitacao." })
     } catch {
-      setMessage({ type: "error", text: "JSON inválido. Cole o código de partilha do colega." })
+      setMessage({ type: "error", text: "JSON invalido. Cole o codigo de partilha do colega." })
     }
   }
 
@@ -90,7 +81,7 @@ export default function SyncManager() {
   const handleRejectImport = (id: string) => {
     updateSyncImportStatus(id, "rejected")
     setImports(getSyncImports().filter((i) => i.importedBy === user!.id || i.sourceUserId === user!.id))
-    setMessage({ type: "success", text: "Importação rejeitada." })
+    setMessage({ type: "success", text: "Importacao rejeitada." })
   }
 
   const handleDeleteExport = (index: number) => {
@@ -117,9 +108,9 @@ export default function SyncManager() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Sincronização de Dados</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Sincronizacao de Dados</h2>
           <p className="text-slate-600 dark:text-slate-400">
-            Partilhe e receba dados de entrevistas e inquéritos entre si e o colega administrador.
+            Partilhe e receba dados de entrevistas e inqueritos entre si e o colega administrador.
           </p>
         </div>
         <div className="flex gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
@@ -141,42 +132,41 @@ export default function SyncManager() {
 
       {activeTab === "partilhar" && (
         <Card>
-          <div className="space-y-4">
-            <div>
-              <h3 className="font-bold text-slate-900 dark:text-white mb-3">Selecionar período para partilha</h3>
-              <div className="flex gap-3">
-                {["all", "day", "week", "month"] as const.map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => {
-                      setShareFilter(f)
-                      setShareValue("")
-                    }}
-                    className={`px-3 py-2 rounded-lg border text-sm transition-colors ${
-                      shareFilter === f
-                        ? "bg-blue-600 border-blue-600 text-white"
-                        : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
-                    }`}
-                  >
-                    {f === "all" ? "Todos" : f === "day" ? "Últimas 24h" : f === "week" ? "Última semana" : "Último mês"}
-                  </button>
-                ))}
-              </div>
-              {shareFilter !== "all" && (
-                <div className="mt-3">
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Data específica (opcional)
-                  </label>
-                  <input
-                    type="datetime-local"
-                    className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-slate-800 dark:text-white"
-                    value={shareValue}
-                    onChange={(e) => setShareValue(e.target.value)}
-                  />
-                </div>
-              )}
+          <CardHeader>
+            <CardTitle>Selecionar periodo para partilha</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-3">
+              {["all", "day", "week", "month"] as const.map((f) => (
+                <button
+                  key={f}
+                  onClick={() => {
+                    setShareFilter(f)
+                    setShareValue("")
+                  }}
+                  className={`px-3 py-2 rounded-lg border text-sm transition-colors ${
+                    shareFilter === f
+                      ? "bg-blue-600 border-blue-600 text-white"
+                      : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {f === "all" ? "Todos" : f === "day" ? "Ultimas 24h" : f === "week" ? "Ultima semana" : "Ultimo mes"}
+                </button>
+              ))}
             </div>
-
+            {shareFilter !== "all" && (
+              <div className="mt-3">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Data especifica (opcional)
+                </label>
+                <input
+                  type="datetime-local"
+                  className="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-slate-800 dark:text-white"
+                  value={shareValue}
+                  onChange={(e) => setShareValue(e.target.value)}
+                />
+              </div>
+            )}
             <div className="flex items-center gap-3">
               <button
                 onClick={handleShare}
@@ -185,11 +175,10 @@ export default function SyncManager() {
                 <Share2 className="w-4 h-4" /> Preparar Partilha
               </button>
             </div>
-
             {shareJson && (
               <div className="mt-4 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
                 <div className="bg-slate-100 dark:bg-slate-900/50 px-3 py-2 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase">Código de Partilha (JSON)</span>
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase">Codigo de Partilha (JSON)</span>
                   <button
                     onClick={() => downloadJson(shareJson, `ssevp_partilha_${new Date().toISOString().slice(0, 10)}.json`)}
                     className="text-xs flex items-center gap-1 text-blue-600 hover:text-blue-700"
@@ -204,47 +193,47 @@ export default function SyncManager() {
                 />
               </div>
             )}
-          </div>
+          </CardContent>
         </Card>
       )}
 
       {activeTab === "importar" && (
         <Card>
-          <div className="space-y-4">
-            <div>
-              <h3 className="font-bold text-slate-900 dark:text-white mb-3">Importar dados do colega</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">
-                Cole aqui o código JSON que o colega gerou na opção "Partilhar Dados". O sistema vai enviar um pedido de importação para ele.
-              </p>
-            </div>
-
+          <CardHeader>
+            <CardTitle>Importar dados do colega</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-3">
+              Cole aqui o codigo JSON que o colega gerou na opcao "Partilhar Dados". O sistema vai enviar um pedido de importacao para ele.
+            </p>
             <textarea
               className="w-full h-64 font-mono text-xs bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 p-3 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               value={importJson}
               onChange={(e) => setImportJson(e.target.value)}
               placeholder="Cole o JSON de partilha aqui..."
             />
-
             <div className="flex items-center gap-3">
               <button
                 onClick={handleImport}
                 className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors"
               >
-                <Upload className="w-4 h-4" /> Enviar Pedido de Importação
+                <Upload className="w-4 h-4" /> Enviar Pedido de Importacao
               </button>
             </div>
-          </div>
+          </CardContent>
         </Card>
       )}
 
       {activeTab === "recebidos" && (
         <Card>
-          <div className="space-y-4">
-            <h3 className="font-bold text-slate-900 dark:text-white mb-3">Pedidos de Importação</h3>
+          <CardHeader>
+            <CardTitle>Pedidos de Importacao</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
             {imports.length === 0 ? (
               <div className="text-center py-8 text-slate-500 dark:text-slate-400">
                 <Users className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                <p>Nenhum pedido de importação encontrado.</p>
+                <p>Nenhum pedido de importacao encontrado.</p>
               </div>
             ) : (
               imports.map((item) => (
@@ -266,10 +255,10 @@ export default function SyncManager() {
                         </span>
                       </div>
                       <p className="text-sm text-slate-700 dark:text-slate-300">
-                        Período: {item.filter} {item.data.filterValue ? `• ${item.data.filterValue}` : ""}
+                        Periodo: {item.filter} {item.data.filterValue ? `• ${item.data.filterValue}` : ""}
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {item.interviewsCount} entrevista(s) • {item.surveysCount} inquérito(s)
+                        {item.interviewsCount} entrevista(s) • {item.surveysCount} inquerito(s)
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         Enviado em: {formatDate(item.importedAt)}
@@ -303,7 +292,7 @@ export default function SyncManager() {
                 </Card>
               ))
             )}
-          </div>
+          </CardContent>
         </Card>
       )}
 
