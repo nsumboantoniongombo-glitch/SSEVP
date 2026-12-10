@@ -264,14 +264,24 @@ function createSyncExport(exportedBy, exportedByName, filter, filterValue) {
   let filteredInterviews = interviews
   let filteredSurveys = surveys
 
-  if (filter !== 'all' && filterValue) {
+  // O período funciona mesmo sem data preenchida; a data, se existir, manda.
+  if (filter !== 'all') {
     const now = new Date()
-    const start = new Date()
-    if (filter === 'day') start.setDate(now.getDate() - 1)
-    else if (filter === 'week') start.setDate(now.getDate() - 7)
-    else if (filter === 'month') start.setMonth(now.getMonth() - 1)
-    filteredInterviews = interviews.filter(i => new Date(i.createdAt) >= start)
-    filteredSurveys = surveys.filter(s => new Date(s.createdAt) >= start)
+    let start = null
+    if (filter === 'day') start = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+    else if (filter === 'week') start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    else if (filter === 'month') {
+      start = new Date(now.getTime())
+      start.setMonth(start.getMonth() - 1)
+    }
+    if (filterValue) {
+      const escolhida = new Date(filterValue)
+      if (!isNaN(escolhida.getTime())) start = escolhida
+    }
+    if (start) {
+      filteredInterviews = interviews.filter(i => i && i.createdAt && new Date(i.createdAt) >= start)
+      filteredSurveys = surveys.filter(s => s && s.createdAt && new Date(s.createdAt) >= start)
+    }
   }
 
   const exportData = {
@@ -334,28 +344,126 @@ function deleteSyncImport(id) {
   saveSyncImports(list)
 }
 
-function mergeImportedData(data, currentUser) {
-  const interviews = getInterviews()
-  const newInterviews = (data.interviews || []).map(i => ({
-    ...i,
-    id: generateId(),
-    userId: currentUser.id,
-    userName: currentUser.name,
-    _importedFrom: i.userName,
-    _importedAt: new Date().toISOString()
-  }))
-  saveInterviews([...interviews, ...newInterviews])
+// Identidade estável de um registo, para não duplicar no vaivém entre dispositivos
+function assinaturaEntrevista(i) {
+  if (!i) return ''
+  return [
+    i.createdAt || '',
+    i.institutionName || i.institutionId || '',
+    i.role || '',
+    i.name || '',
+    i.local || ''
+  ].join('§')
+}
 
-  const surveys = getSurveys()
-  const newSurveys = (data.surveys || []).map(s => ({
-    ...s,
-    id: generateId(),
-    userId: currentUser.id,
-    userName: currentUser.name,
-    _importedFrom: s.userName,
-    _importedAt: new Date().toISOString()
-  }))
-  saveSurveys([...surveys, ...newSurveys])
+function assinaturaInquerito(s) {
+  if (!s) return ''
+  return [
+    s.createdAt || '',
+    s.faixaEtaria || '',
+    s.ocupacao || '',
+    s.relacaoTransito || ''
+  ].join('§')
+}
+
+function mergeImportedData(data, currentUser) {
+  const nomeOrigem = (data && (data.exportedByName || data.exportedBy)) || 'Colega administrador'
+
+  const entrevistas = getInterviews()
+  const inqueritos = getSurveys()
+
+  const idsEntrevistas = new Set(entrevistas.map(i => i && i.id).filter(Boolean))
+  const idsInqueritos = new Set(inqueritos.map(s => s && s.id).filter(Boolean))
+  const assinaturasEntrevistas = new Set(entrevistas.map(assinaturaEntrevista))
+  const assinaturasInqueritos = new Set(inqueritos.map(assinaturaInquerito))
+
+  // Mantém o id original: assim o mesmo registo nunca é duplicado no vaivém
+  const novasEntrevistas = []
+  let entrevistasIgnoradas = 0
+  ;((data && data.interviews) || []).forEach(function(i) {
+    if (!i) return
+    const id = i.id
+    const assinatura = assinaturaEntrevista(i)
+    const repetida = (id && idsEntrevistas.has(id)) || assinaturasEntrevistas.has(assinatura)
+    if (repetida) { entrevistasIgnoradas++; return }
+    if (id) idsEntrevistas.add(id)
+    assinaturasEntrevistas.add(assinatura)
+    novasEntrevistas.push({
+      ...i,
+      id: id || generateId(),
+      _importedFrom: i._importedFrom || i.userName || nomeOrigem,
+      _importedAt: new Date().toISOString()
+    })
+  })
+
+  const novosInqueritos = []
+  let inqueritosIgnorados = 0
+  ;((data && data.surveys) || []).forEach(function(s) {
+    if (!s) return
+    const id = s.id
+    const assinatura = assinaturaInquerito(s)
+    const repetido = (id && idsInqueritos.has(id)) || assinaturasInqueritos.has(assinatura)
+    if (repetido) { inqueritosIgnorados++; return }
+    if (id) idsInqueritos.add(id)
+    assinaturasInqueritos.add(assinatura)
+    novosInqueritos.push({
+      ...s,
+      id: id || generateId(),
+      _importedFrom: s._importedFrom || s.userName || nomeOrigem,
+      _importedAt: new Date().toISOString()
+    })
+  })
+
+  if (novasEntrevistas.length) saveInterviews([...entrevistas, ...novasEntrevistas])
+  if (novosInqueritos.length) saveSurveys([...inqueritos, ...novosInqueritos])
+
+  return {
+    entrevistas: novasEntrevistas.length,
+    inqueritos: novosInqueritos.length,
+    entrevistasIgnoradas,
+    inqueritosIgnorados
+  }
+}
+
+// ---------- LIMPEZA DE DUPLICADOS ----------
+// Remove cópias repetidas criadas por importações antigas (que geravam ids novos).
+window.removerDuplicados = function() {
+  const entrevistas = getInterviews()
+  const inqueritos = getSurveys()
+
+  const chavesE = new Set()
+  const assinaturasE = new Set()
+  const unicasE = []
+  entrevistas.forEach(function(i) {
+    if (!i) return
+    const assinatura = assinaturaEntrevista(i)
+    const repetida = (i.id && chavesE.has(i.id)) || assinaturasE.has(assinatura)
+    if (repetida) return
+    if (i.id) chavesE.add(i.id)
+    assinaturasE.add(assinatura)
+    unicasE.push(i)
+  })
+
+  const chavesS = new Set()
+  const assinaturasS = new Set()
+  const unicosS = []
+  inqueritos.forEach(function(s) {
+    if (!s) return
+    const assinatura = assinaturaInquerito(s)
+    const repetido = (s.id && chavesS.has(s.id)) || assinaturasS.has(assinatura)
+    if (repetido) return
+    if (s.id) chavesS.add(s.id)
+    assinaturasS.add(assinatura)
+    unicosS.push(s)
+  })
+
+  const removidasE = entrevistas.length - unicasE.length
+  const removidosS = inqueritos.length - unicosS.length
+
+  if (removidasE > 0) saveInterviews(unicasE)
+  if (removidosS > 0) saveSurveys(unicosS)
+
+  return { entrevistas: removidasE, inqueritos: removidosS }
 }
 
 // ---------- UTILITÁRIOS ----------

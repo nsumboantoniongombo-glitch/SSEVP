@@ -113,6 +113,15 @@
       <!-- Partilhar -->
       <div id="syncPartilhar" class="card mb-4">
         <div class="card-body">
+          <div class="alert alert-info mb-3" role="alert">
+            <strong>Como manter os dois dispositivos iguais:</strong>
+            <ol class="mb-0 mt-2 ps-3">
+              <li>Escolha <strong>Todos</strong> e clique <strong>Preparar Partilha</strong> → <strong>Baixar ficheiro</strong>.</li>
+              <li>No outro dispositivo, abra <strong>Importar Dados</strong> → <strong>Escolher ficheiro</strong> → <strong>Aceitar e Mesclar</strong>.</li>
+              <li>Repita no sentido contrário para trazer o que foi criado lá.</li>
+            </ol>
+            <div class="mt-2">Pode repetir sem medo: os registos que já existem são ignorados, nunca são duplicados.</div>
+          </div>
           <h4 class="font-semibold mb-3" style="color:var(--dark)">Selecionar período para partilha</h4>
           <div class="d-flex gap-2 mb-3" id="syncFilterBtns">
             <button class="btn btn-outline btn-sm" onclick="setSyncFilter('all')" id="sfAll">Todos</button>
@@ -142,8 +151,10 @@
       <div id="syncImportar" class="card mb-4" style="display:none;">
         <div class="card-body">
           <h4 class="font-semibold mb-3" style="color:var(--dark)">Importar dados do colega</h4>
-          <p class="text-muted text-sm mb-3">Cole aqui o código JSON que o colega gerou na opção "Partilhar Dados".</p>
-          <textarea class="form-control" id="importJson" rows="10" placeholder="Cole o JSON de partilha aqui..."></textarea>
+          <p class="text-muted text-sm mb-3">Escolha o ficheiro <code>.json</code> que o colega enviou, ou cole o código JSON abaixo.</p>
+          <label class="form-label">Ficheiro de partilha (.json)</label>
+          <input type="file" accept=".json,application/json" class="form-control mb-3" id="importFile" onchange="lerFicheiroImport(this)">
+          <textarea class="form-control" id="importJson" rows="10" placeholder="Ou cole o JSON de partilha aqui..."></textarea>
           <div class="mt-3">
             <button class="btn btn-success" onclick="submitImport()"><i class="fas fa-redo me-2"></i> Ler e Importar Dados</button>
           </div>
@@ -155,6 +166,12 @@
         <div class="card-body">
           <h4 class="font-semibold mb-3" style="color:var(--dark)">Pedidos de Importação</h4>
           <div id="importsList"></div>
+          <hr class="my-4">
+          <h5 class="font-semibold mb-2" style="color:var(--dark)">Manutenção</h5>
+          <p class="text-muted text-sm mb-3">Se no passado importou os mesmos dados mais de uma vez, pode remover as cópias repetidas sem perder os registos originais.</p>
+          <button class="btn btn-outline btn-sm" onclick="limparDuplicadosUI()">
+            <i class="fas fa-broom me-1"></i> Remover registos duplicados
+          </button>
         </div>
       </div>
 
@@ -170,6 +187,7 @@
       if (!user) { window.location.href = 'login.html'; return }
       atualizarAvatars()
       setSyncTab('partilhar')
+      setSyncFilter('all')
 
 
     })
@@ -179,21 +197,25 @@
 
     function setSyncTab(tab) {
       syncTab = tab
-      ['partilhar','importar','recebidos'].forEach(t => {
+      const abas = ['partilhar', 'importar', 'recebidos']
+      abas.forEach(function(t) {
         const el = document.getElementById('syncTab' + t.charAt(0).toUpperCase() + t.slice(1))
         const panel = document.getElementById('sync' + t.charAt(0).toUpperCase() + t.slice(1))
-        el.className = 'btn btn-outline flex-1 ' + (t === tab ? 'btn-primary' : 'btn-outline')
-        panel.style.display = t === tab ? 'block' : 'none'
+        if (el) el.className = 'btn btn-outline flex-1 ' + (t === tab ? 'btn-primary' : 'btn-outline')
+        if (panel) panel.style.display = t === tab ? 'block' : 'none'
       })
       if (tab === 'recebidos') loadImports()
     }
 
     function setSyncFilter(f) {
       syncFilter = f
-      ['all','day','week','month'].forEach(x => {
-        document.getElementById('sf' + x.charAt(0).toUpperCase() + x.slice(1)).className = 'btn btn-outline btn-sm ' + (x === f ? 'btn-primary' : 'btn-outline')
+      const filtros = ['all', 'day', 'week', 'month']
+      filtros.forEach(function(x) {
+        const el = document.getElementById('sf' + x.charAt(0).toUpperCase() + x.slice(1))
+        if (el) el.className = 'btn btn-outline btn-sm ' + (x === f ? 'btn-primary' : 'btn-outline')
       })
-      document.getElementById('sfDateGroup').style.display = f !== 'all' ? 'block' : 'none'
+      const grupo = document.getElementById('sfDateGroup')
+      if (grupo) grupo.style.display = f !== 'all' ? 'block' : 'none'
     }
 
     function prepareShare() {
@@ -207,12 +229,27 @@
 
     function downloadShare() {
       const json = document.getElementById('shareJson').value
+      if (!json) { showAlert('syncMsg', 'error', 'Clique primeiro em "Preparar Partilha".'); return }
       const blob = new Blob([json], {type:'application/json'})
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
       a.download = 'ssevp_partilha_' + new Date().toISOString().slice(0,10) + '.json'
       a.click()
+    }
+
+    function lerFicheiroImport(input) {
+      const file = input.files && input.files[0]
+      if (!file) return
+      const reader = new FileReader()
+      reader.onload = function(e) {
+        document.getElementById('importJson').value = String(e.target.result || '')
+        submitImport()
+      }
+      reader.onerror = function() {
+        showAlert('syncMsg', 'error', 'Não foi possível ler o ficheiro selecionado.')
+      }
+      reader.readAsText(file)
     }
 
     function submitImport() {
@@ -281,10 +318,23 @@
     function acceptImport(id) {
       const item = getSyncImports().find(i => i.id === id)
       if (!item) return
+      if (!item.data) {
+        showAlert('syncMsg', 'error', 'Os dados desta importação já não estão disponíveis. Peça ao colega para gerar uma nova partilha.')
+        return
+      }
+      const resultado = mergeImportedData(item.data, getCurrentUser())
       updateSyncImportStatus(id, 'accepted')
-      mergeImportedData(item.data, getCurrentUser())
       loadImports()
-      showAlert('syncMsg', 'success', 'Dados importados e mesclados com sucesso!')
+
+      const novas = resultado.entrevistas + resultado.inqueritos
+      const ignoradas = resultado.entrevistasIgnoradas + resultado.inqueritosIgnorados
+      if (novas === 0) {
+        showAlert('syncMsg', 'success', 'Nada novo: os ' + ignoradas + ' registo(s) desta partilha já existiam neste dispositivo. Nenhuma duplicação foi criada.')
+      } else {
+        showAlert('syncMsg', 'success',
+          'Importado: ' + resultado.entrevistas + ' entrevista(s) e ' + resultado.inqueritos + ' inquérito(s).' +
+          (ignoradas ? ' ' + ignoradas + ' registo(s) já existiam e foram ignorados.' : ''))
+      }
     }
 
     function rejectImport(id) {
@@ -295,6 +345,20 @@
 
     function deleteImportUI(id) {
       deleteSyncImport(id)
+      loadImports()
+    }
+
+    function limparDuplicadosUI() {
+      const entrevistas = getInterviews().length
+      const inqueritos = getSurveys().length
+      if (!confirm('Procurar e remover registos duplicados?\n\nEntrevistas: ' + entrevistas + ' • Inquéritos: ' + inqueritos + '\n\nApenas as cópias repetidas são apagadas.')) return
+      const r = removerDuplicados()
+      const total = r.entrevistas + r.inqueritos
+      if (total === 0) {
+        showAlert('syncMsg', 'info', 'Não foram encontrados duplicados. Os seus dados estão corretos.')
+      } else {
+        showAlert('syncMsg', 'success', 'Removidos ' + r.entrevistas + ' entrevista(s) e ' + r.inqueritos + ' inquérito(s) duplicados.')
+      }
       loadImports()
     }
   </script>
