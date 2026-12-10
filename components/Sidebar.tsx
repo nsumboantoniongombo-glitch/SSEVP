@@ -20,7 +20,7 @@ import {
   Upload,
   Settings,
   RefreshCw,
-} from "lucide.react"
+} from "lucide-react"
 import { getSession, clearSession } from "@/lib/auth"
 
 const NAV = [

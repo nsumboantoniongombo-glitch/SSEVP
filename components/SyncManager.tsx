@@ -12,7 +12,7 @@ import {
   mergeImportedData,
 } from "@/lib/data"
 import { getSession, getOtherAdmins } from "@/lib/auth"
-import { Share2, Download, Upload, Mail, Clock, Calendar, Users, Check, X, ArrowRight } from "lucide.react"
+import { Share2, Download, Upload, Mail, Clock, Calendar, Users, Check, X, ArrowRight } from "lucide-react"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -73,7 +73,7 @@ export default function SyncManager() {
       setImports(getSyncImports().filter((i) => i.importedBy === user.id || i.sourceUserId === user.id))
       setMessage({ type: "success", text: "Pedido de importação enviado ao colega. Aguarde a aceitação." })
     } catch {
-      setMessage({ type: "error", text": "JSON inválido. Cole o código de partilha do colega." })
+      setMessage({ type: "error", text: "JSON inválido. Cole o código de partilha do colega." })
     }
   }
 

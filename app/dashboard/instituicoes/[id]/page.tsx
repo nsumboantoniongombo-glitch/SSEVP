@@ -115,7 +115,7 @@ export default function InstituicaoDetailPage() {
                 >
                   {ROLES.find((x) => x.value === r.value)!.label}
                 </button>
-              )}
+              ))}
               <button
                 onClick={() => setOpenModal(false)}
                 className="w-full mt-4 text-sm text-slate-500 hover:underline"

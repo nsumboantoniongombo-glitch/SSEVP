@@ -15,7 +15,7 @@ import {
 import {
   Building2, Users, FileText, BarChart3, Users as UsersIcon,
   FileText as FileIcon, Share2, RefreshCw, Mail
-} from "lucide.react"
+} from "lucide-react"
 import Link from "next/link"
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"]
@@ -196,25 +196,4 @@ export default function DashboardPage() {
       </div>
     </div>
   )
-}
-
-// UI components inline
-function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 shadow-sm ${className}`}>
-      {children}
-    </div>
-  )
-}
-function CardHeader({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={`flex flex-col space-y-1.5 p-6 ${className}`}>{children}</div>
-}
-function CardTitle({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <h3 className={`text-xl font-semibold leading-none tracking-tight text-slate-900 dark:text-white ${className}`}>{children}</h3>
-}
-function CardContent({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={`p-6 pt-0 ${className}`}>{children}</div>
-}
-function CardFooter({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={`flex items-center gap-2 p-6 pt-0 ${className}`}>{children}</div>
 }

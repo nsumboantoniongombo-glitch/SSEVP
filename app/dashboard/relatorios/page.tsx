@@ -14,16 +14,9 @@ import {
 import jsPDF from "jspdf"
 import "jspdf-autotable"
 import Papa from "papaparse"
-import { Download, FileText, BarChart3, Users, Print, Filter, RefreshCw, Share2 } from "lucide.react"
+import { Download, FileText, BarChart3, Users, Print, Filter, RefreshCw, Share2 } from "lucide-react"
 import Link from "next/link"
-
-function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 shadow-sm p-6 ${className}`}>
-      {children}
-    </div>
-  )
-}
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"]
 
@@ -56,27 +49,6 @@ export default function RelatoriosPage() {
   filteredInterviews.forEach((i) => {
     roleCounts[i.role] = (roleCounts[i.role] || 0) + 1
   })
-
-  const tipoCounts: Record<string, number> = {}
-  insts.forEach((i) => {
-    tipoCounts[i.type] = (tipoCounts[i.type] || 0) + 1
-  })
-
-  const handleExport = (format: "csv" | "pdf") => {
-    if (hasImported && activeTab !== "geral") {
-      setShowMigrationPrompt(true)
-      // Após o usuário escolher, a exportação será feita no handleMigrationChoice
-      return
-    }
-    performExport(format)
-  }
-
-  const handleMigrationChoice = (choice: "importados" | "locais" | "cancelar", format: "csv" | "pdf") => {
-    setShowMigrationPrompt(false)
-    if (choice === "cancelar") return
-    setIncludeImported(choice === "importados")
-    performExport(format)
-  }
 
   const performExport = (format: "csv" | "pdf") => {
     const data = activeTab === "entrevistas" ? filteredInterviews : filteredSurveys
@@ -141,6 +113,23 @@ export default function RelatoriosPage() {
     }
   }
 
+  const handleExport = (format: "csv" | "pdf") => {
+    if (hasImported && activeTab !== "geral") {
+      setShowMigrationPrompt(true)
+      return
+    }
+    performExport(format)
+  }
+
+  const handleMigrationChoice = (choice: "importados" | "locais" | "cancelar", format: "csv" | "pdf") => {
+    setShowMigrationPrompt(false)
+    if (choice === "cancelar") return
+    setIncludeImported(choice === "importados")
+    performExport(format)
+  }
+
+  const formatDate = (iso: string) => new Date(iso).toLocaleString("pt-AO")
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -193,39 +182,63 @@ export default function RelatoriosPage() {
         {activeTab === "entrevistas" && (
           <>
             <Card>
-              <h3 className="font-bold text-slate-900 dark:text-white mb-2">Total de Entrevistas</h3>
-              <div className="text-3xl font-bold text-blue-600">{filteredInterviews.length}</div>
+              <CardHeader>
+                <CardTitle>Total de Entrevistas</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-blue-600">{filteredInterviews.length}</div>
+              </CardContent>
             </Card>
             <Card>
-              <h3 className="font-bold text-slate-900 dark:text-white mb-2">Instituições com Dados</h3>
-              <div className="text-3xl font-bold text-green-600">
-                {new Set(filteredInterviews.map((i) => i.institutionId)).size}
-              </div>
+              <CardHeader>
+                <CardTitle>Instituições com Dados</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-green-600">
+                  {new Set(filteredInterviews.map((i) => i.institutionId)).size}
+                </div>
+              </CardContent>
             </Card>
             <Card>
-              <h3 className="font-bold text-slate-900 dark:text-white mb-2">Entrevistas por Tipo</h3>
-              <div className="text-3xl font-bold text-purple-600">
-                {Object.keys(roleCounts).length}
-              </div>
+              <CardHeader>
+                <CardTitle>Entrevistas por Tipo</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-purple-600">
+                  {Object.keys(roleCounts).length}
+                </div>
+              </CardContent>
             </Card>
           </>
         )}
         {activeTab === "cidadaos" && (
           <>
             <Card>
-              <h3 className="font-bold text-slate-900 dark:text-white mb-2">Total de Inquéritos</h3>
-              <div className="text-3xl font-bold text-green-600">{filteredSurveys.length}</div>
+              <CardHeader>
+                <CardTitle>Total de Inquéritos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-green-600">{filteredSurveys.length}</div>
+              </CardContent>
             </Card>
             <Card>
-              <h3 className="font-bold text-slate-900 dark:text-white mb-2">Meta de Amostragem</h3>
-              <div className="text-3xl font-bold text-indigo-600">150</div>
-              <p className="text-xs text-slate-500 mt-1">Proposto no dossiê (n=150)</p>
+              <CardHeader>
+                <CardTitle>Meta de Amostragem</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-indigo-600">150</div>
+                <p className="text-xs text-slate-500 mt-1">Proposto no dossiê (n=150)</p>
+              </CardContent>
             </Card>
             <Card>
-              <h3 className="font-bold text-slate-900 dark:text-white mb-2">Progresso</h3>
-              <div className="text-3xl font-bold text-orange-600">
-                {Math.round((filteredSurveys.length / 150) * 100)}%
-              </div>
+              <CardHeader>
+                <CardTitle>Progresso</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-orange-600">
+                  {Math.round((filteredSurveys.length / 150) * 100)}%
+                </div>
+              </CardContent>
             </Card>
           </>
         )}
@@ -234,171 +247,187 @@ export default function RelatoriosPage() {
       <div className="grid gap-6 md:grid-cols-2">
         {activeTab === "entrevistas" && (
           <Card className="col-span-2">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-slate-900 dark:text-white">Entrevistas por Tipo de Entrevistado</h3>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleExport("csv")}
-                  className="text-xs flex items-center gap-1 text-slate-600 hover:text-blue-600"
-                >
-                  <Download className="w-3 h-3" /> CSV
-                </button>
-                <button
-                  onClick={() => handleExport("pdf")}
-                  className="text-xs flex items-center gap-1 text-slate-600 hover:text-red-600"
-                >
-                  <FileText className="w-3 h-3" /> PDF
-                </button>
+            <CardHeader>
+              <CardTitle>Entrevistas por Tipo de Entrevistado</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleExport("csv")}
+                    className="text-xs flex items-center gap-1 text-slate-600 hover:text-blue-600"
+                  >
+                    <Download className="w-3 h-3" /> CSV
+                  </button>
+                  <button
+                    onClick={() => handleExport("pdf")}
+                    className="text-xs flex items-center gap-1 text-slate-600 hover:text-red-600"
+                  >
+                    <FileText className="w-3 h-3" /> PDF
+                  </button>
+                </div>
               </div>
-            </div>
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={Object.entries(roleCounts).map(([role, value]) => ({ name: ROLE_LABELS[role as keyof typeof ROLE_LABELS] || role, value }))}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={Object.entries(roleCounts).map(([role, value]) => ({ name: ROLE_LABELS[role as keyof typeof ROLE_LABELS] || role, value }))}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="name" />
+                    <YAxis />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
           </Card>
         )}
         {activeTab === "cidadaos" && (
           <Card>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-slate-900 dark:text-white">Faixa Etária dos Cidadãos</h3>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleExport("csv")}
-                  className="text-xs flex items-center gap-1 text-slate-600 hover:text-blue-600"
-                >
-                  <Download className="w-3 h-3" /> CSV
-                </button>
-                <button
-                  onClick={() => handleExport("pdf")}
-                  className="text-xs flex items-center gap-1 text-slate-600 hover:text-red-600"
-                >
-                  <FileText className="w-3 h-3" /> PDF
-                </button>
-              </div>
-            </div>
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={[
-                      { name: "18-25", value: filteredSurveys.filter((s) => s.faixaEtaria === "18 a 25").length },
-                      { name: "26-35", value: filteredSurveys.filter((s) => s.faixaEtaria === "26 a 35").length },
-                      { name: "36-45", value: filteredSurveys.filter((s) => s.faixaEtaria === "36 a 45").length },
-                      { name: "46-55", value: filteredSurveys.filter((s) => s.faixaEtaria === "46 a 55").length },
-                      { name: "55+", value: filteredSurveys.filter((s) => s.faixaEtaria === "Mais de 55").length },
-                    ]}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    labelLine
+            <CardHeader>
+              <CardTitle>Faixa Etária dos Cidadãos</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleExport("csv")}
+                    className="text-xs flex items-center gap-1 text-slate-600 hover:text-blue-600"
                   >
-                    {COLORS.map((color, index) => (
-                      <Cell key={`cell-${index}`} fill={color} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+                    <Download className="w-3 h-3" /> CSV
+                  </button>
+                  <button
+                    onClick={() => handleExport("pdf")}
+                    className="text-xs flex items-center gap-1 text-slate-600 hover:text-red-600"
+                  >
+                    <FileText className="w-3 h-3" /> PDF
+                  </button>
+                </div>
+              </div>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: "18-25", value: filteredSurveys.filter((s) => s.faixaEtaria === "18 a 25").length },
+                        { name: "26-35", value: filteredSurveys.filter((s) => s.faixaEtaria === "26 a 35").length },
+                        { name: "36-45", value: filteredSurveys.filter((s) => s.faixaEtaria === "36 a 45").length },
+                        { name: "46-55", value: filteredSurveys.filter((s) => s.faixaEtaria === "46 a 55").length },
+                        { name: "55+", value: filteredSurveys.filter((s) => s.faixaEtaria === "Mais de 55").length },
+                      ]}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      labelLine
+                    >
+                      {COLORS.map((color, index) => (
+                        <Cell key={`cell-${index}`} fill={color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
           </Card>
         )}
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
-          <h3 className="font-bold text-slate-900 dark:text-white mb-4">Tabela de Dados</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left text-slate-600 dark:text-slate-300">
-              <thead className="text-xs text-slate-700 dark:text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/50">
-                <tr>
-                  {activeTab === "entrevistas" ? (
-                    <>
-                      <th className="px-4 py-3">Instituição</th>
-                      <th className="px-4 py-3">Tipo</th>
-                      <th className="px-4 py-3">Nome</th>
-                      <th className="px-4 py-3">Cargo</th>
-                      <th className="px-4 py-3">Data</th>
-                      <th className="px-4 py-3">Origem</th>
-                    </>
-                  ) : (
-                    <>
-                      <th className="px-4 py-3">Faixa Etária</th>
-                      <th className="px-4 py-3">Ocupação</th>
-                      <th className="px-4 py-3">Relação Trânsito</th>
-                      <th className="px-4 py-3">Data</th>
-                      <th className="px-4 py-3">Origem</th>
-                    </>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {(activeTab === "entrevistas" ? filteredInterviews : filteredSurveys).map((row, i) => (
-                  <tr key={i} className="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+          <CardHeader>
+            <CardTitle>Tabela de Dados</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left text-slate-600 dark:text-slate-300">
+                <thead className="text-xs text-slate-700 dark:text-slate-400 uppercase bg-slate-50 dark:bg-slate-800/50">
+                  <tr>
                     {activeTab === "entrevistas" ? (
                       <>
-                        <td className="px-4 py-3">{row.institutionName}</td>
-                        <td className="px-4 py-3">{ROLE_LABELS[row.role as keyof typeof ROLE_LABELS] || row.role}</td>
-                        <td className="px-4 py-3">{row.name || "—"}</td>
-                        <td className="px-4 py-3">{row.cargo || "—"}</td>
-                        <td className="px-4 py-3">{row.data}</td>
-                        <td className="px-4 py-3 text-xs">
-                          {row._importedFrom ? `Importado de ${row._importedFrom}` : "Local"}
-                        </td>
+                        <th className="px-4 py-3">Instituição</th>
+                        <th className="px-4 py-3">Tipo</th>
+                        <th className="px-4 py-3">Nome</th>
+                        <th className="px-4 py-3">Cargo</th>
+                        <th className="px-4 py-3">Data</th>
+                        <th className="px-4 py-3">Origem</th>
                       </>
                     ) : (
                       <>
-                        <td className="px-4 py-3">{row.faixaEtaria}</td>
-                        <td className="px-4 py-3">{row.ocupacao}</td>
-                        <td className="px-4 py-3">{row.relacaoTransito}</td>
-                        <td className="px-4 py-3">{row.createdAt.slice(0, 10)}</td>
-                        <td className="px-4 py-3 text-xs">
-                          {row._importedFrom ? `Importado de ${row._importedFrom}` : "Local"}
-                        </td>
+                        <th className="px-4 py-3">Faixa Etária</th>
+                        <th className="px-4 py-3">Ocupação</th>
+                        <th className="px-4 py-3">Relação Trânsito</th>
+                        <th className="px-4 py-3">Data</th>
+                        <th className="px-4 py-3">Origem</th>
                       </>
                     )}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {(activeTab === "entrevistas" ? filteredInterviews.length : filteredSurveys.length) === 0 && (
-            <div className="text-center py-8 text-slate-500 dark:text-slate-400">Sem dados para exibir.</div>
-          )}
+                </thead>
+                <tbody>
+                  {(activeTab === "entrevistas" ? filteredInterviews : filteredSurveys).map((row, i) => (
+                    <tr key={i} className="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                      {activeTab === "entrevistas" ? (
+                        <>
+                          <td className="px-4 py-3">{row.institutionName}</td>
+                          <td className="px-4 py-3">{ROLE_LABELS[row.role as keyof typeof ROLE_LABELS] || row.role}</td>
+                          <td className="px-4 py-3">{row.name || "—"}</td>
+                          <td className="px-4 py-3">{row.cargo || "—"}</td>
+                          <td className="px-4 py-3">{row.data}</td>
+                          <td className="px-4 py-3 text-xs">
+                            {row._importedFrom ? `Importado de ${row._importedFrom}` : "Local"}
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="px-4 py-3">{row.faixaEtaria}</td>
+                          <td className="px-4 py-3">{row.ocupacao}</td>
+                          <td className="px-4 py-3">{row.relacaoTransito}</td>
+                          <td className="px-4 py-3">{row.createdAt.slice(0, 10)}</td>
+                          <td className="px-4 py-3 text-xs">
+                            {row._importedFrom ? `Importado de ${row._importedFrom}` : "Local"}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {(activeTab === "entrevistas" ? filteredInterviews.length : filteredSurveys.length) === 0 && (
+              <div className="text-center py-8 text-slate-500 dark:text-slate-400">Sem dados para exibir.</div>
+            )}
+          </CardContent>
         </Card>
 
         <Card>
-          <h3 className="font-bold text-slate-900 dark:text-white mb-4">Exportar Relatório</h3>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
-            Os relatórios contêm todos os dados recolhidos nos formulários de entrevistas e inquéritos, com indicação da origem (local ou importado), prontos para o capítulo de análise do TFC SSEVP.
-          </p>
-          <div className="space-y-3">
-            <button
-              onClick={() => handleExport("csv")}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
-            >
-              <Download className="w-4 h-4" /> Exportar CSV
-            </button>
-            <button
-              onClick={() => handleExport("pdf")}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
-            >
-              <FileText className="w-4 h-4" /> Exportar PDF
-            </button>
-            <button
-              onClick={() => window.print()}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-            >
-              <Print className="w-4 h-4" /> Imprimir Página
-            </button>
-          </div>
+          <CardHeader>
+            <CardTitle>Exportar Relatório</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
+              Os relatórios contêm todos os dados recolhidos nos formulários de entrevistas e inquéritos, com indicação da origem (local ou importado), prontos para o capítulo de análise do TFC SSEVP.
+            </p>
+            <div className="space-y-3">
+              <button
+                onClick={() => handleExport("csv")}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+              >
+                <Download className="w-4 h-4" /> Exportar CSV
+              </button>
+              <button
+                onClick={() => handleExport("pdf")}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+              >
+                <FileText className="w-4 h-4" /> Exportar PDF
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+              >
+                <Print className="w-4 h-4" /> Imprimir Página
+              </button>
+            </div>
+          </CardContent>
         </Card>
       </div>
 
