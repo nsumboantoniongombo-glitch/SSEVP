@@ -96,8 +96,8 @@ function seedDefaultUsers() {
     {
       id: generateId(),
       name: 'Nsumbo António Ngombo',
-      email: 'nsumbo@kimpa vita.ao',
-      password: 'ssevp2026',
+      email: 'nsumbo@gmail.com',
+      password: '123456',
       role: 'admin',
       deviceId: generateId(),
       createdAt: new Date().toISOString()
@@ -105,8 +105,8 @@ function seedDefaultUsers() {
     {
       id: generateId(),
       name: 'Clemente Manuel Dinis José',
-      email: 'clemente@kimpa vita.ao',
-      password: 'ssevp2026',
+      email: 'clemente@gmail.com',
+      password: '123456',
       role: 'admin',
       deviceId: generateId(),
       createdAt: new Date().toISOString()
