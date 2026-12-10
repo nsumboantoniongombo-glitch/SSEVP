@@ -564,6 +564,109 @@ function removerFotoDoSistema(userId) {
   }).catch(function() { return false })
 }
 
+// ---------- FOTO NO SERVIDOR (Supabase Storage — opcional) ----------
+// Basta preencher config.js com supabaseUrl + supabaseAnonKey.
+function configFotosServidor() {
+  const cfg = window.SSEVP_CONFIG || {}
+  const url = String(cfg.supabaseUrl || '').trim().replace(/\/+$/, '')
+  const chave = String(cfg.supabaseAnonKey || '').trim()
+  const bucket = String(cfg.bucket || 'avatars').trim()
+  return { url: url, chave: chave, bucket: bucket, ativo: !!(url && chave) }
+}
+
+function slugUtilizador(user) {
+  const base = user && user.email ? String(user.email) : ''
+  return base.toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+}
+
+function caminhoFotoRemota(user) {
+  const slug = slugUtilizador(user)
+  return slug ? 'perfis/' + slug + '.jpg' : ''
+}
+
+function urlPublicaFoto(user) {
+  const cfg = configFotosServidor()
+  const caminho = caminhoFotoRemota(user)
+  if (!cfg.ativo || !caminho) return ''
+  if (user && user.semFoto) return ''
+  return cfg.url + '/storage/v1/object/public/' + cfg.bucket + '/' + caminho
+}
+
+function enviarFotoParaServidor(user, dataUrl) {
+  const cfg = configFotosServidor()
+  const caminho = caminhoFotoRemota(user)
+  if (!cfg.ativo) return Promise.reject(new Error('Servidor não configurado'))
+  if (!caminho) return Promise.reject(new Error('Utilizador sem e-mail'))
+
+  return fetch(dataUrl)
+    .then(function(r) { return r.blob() })
+    .then(function(blob) {
+      return fetch(cfg.url + '/storage/v1/object/' + cfg.bucket + '/' + caminho, {
+        method: 'POST',
+        headers: {
+          'apikey': cfg.chave,
+          'Authorization': 'Bearer ' + cfg.chave,
+          'Content-Type': blob.type || 'image/jpeg',
+          'x-upsert': 'true',
+          'cache-control': '60'
+        },
+        body: blob
+      })
+    })
+    .then(function(resp) {
+      if (!resp.ok) throw new Error('Upload falhou (' + resp.status + ')')
+      return urlPublicaFoto(user) + '?v=' + Date.now()
+    })
+}
+
+function apagarFotoDoServidor(user) {
+  const cfg = configFotosServidor()
+  const caminho = caminhoFotoRemota(user)
+  if (!cfg.ativo || !caminho) return Promise.resolve(false)
+  return fetch(cfg.url + '/storage/v1/object/' + cfg.bucket + '/' + caminho, {
+    method: 'DELETE',
+    headers: { 'apikey': cfg.chave, 'Authorization': 'Bearer ' + cfg.chave }
+  }).then(function(r) { return r.ok }).catch(function() { return false })
+}
+
+function testarImagem(url) {
+  return new Promise(function(resolve) {
+    if (!url) { resolve(false); return }
+    const img = new Image()
+    img.onload = function() { resolve(true) }
+    img.onerror = function() { resolve(false) }
+    img.src = url
+  })
+}
+
+function salvarReferenciaFoto(userId, url) {
+  const lista = getUsers()
+  const i = lista.findIndex(function(u) { return u.id === userId })
+  if (i !== -1) {
+    delete lista[i].foto
+    if (url) {
+      lista[i].fotoUrl = url
+      delete lista[i].semFoto
+    } else {
+      delete lista[i].fotoUrl
+      lista[i].semFoto = true
+    }
+    saveUsers(lista)
+  }
+  const sessao = getCurrentUser()
+  if (sessao && sessao.id === userId) {
+    delete sessao.foto
+    if (url) {
+      sessao.fotoUrl = url
+      delete sessao.semFoto
+    } else {
+      delete sessao.fotoUrl
+      sessao.semFoto = true
+    }
+    setCurrentUser(sessao)
+  }
+}
+
 // Move fotos antigas (base64) do localStorage para o IndexedDB e liberta espaço
 function migrarFotosParaIndexedDB() {
   let alterou = false
@@ -672,31 +775,43 @@ window.uploadFotoPerfil = function(fileInput, userId) {
         fotoFinal = e.target.result
       }
 
-      guardarFotoNoSistema(alvoId, fotoFinal).then(function() {
-        _fotoCache[alvoId] = fotoFinal
+      // Tentar guardar no servidor; se não estiver configurado/falhar, fica local
+      const cfg = configFotosServidor()
+      const registo = getUsers().find(function(u) { return u.id === alvoId; }) || getCurrentUser() || { id: alvoId }
 
-        // Garantir que nenhuma foto fica no localStorage
-        const lista = getUsers()
-        const i = lista.findIndex(function(u) { return u.id === alvoId })
-        if (i !== -1) {
-          delete lista[i].foto
-          saveUsers(lista)
-        }
-        const sessao = getCurrentUser()
-        if (sessao && sessao.id === alvoId) {
-          delete sessao.foto
-          setCurrentUser(sessao)
-        }
-
+      const finalizar = function(mensagem) {
         atualizarAvatars()
         if (fileInput) fileInput.value = ''
-        alert('Foto de perfil actualizada com sucesso!')
-      }).catch(function() {
-        // Fica visível nesta sessão, mas não é persistida
-        _fotoCache[alvoId] = fotoFinal
-        atualizarAvatars()
-        if (fileInput) fileInput.value = ''
-        alert('A foto foi aplicada, mas o navegador não permitiu guardá-la no sistema. Permita o armazenamento do site (ou saia do modo privado) e tente novamente.')
+        alert(mensagem)
+      }
+
+      const guardarLocalmente = function(mensagem) {
+        guardarFotoNoSistema(alvoId, fotoFinal).then(function() {
+          _fotoCache[alvoId] = fotoFinal
+          salvarReferenciaFoto(alvoId, '')
+          finalizar(mensagem)
+        }).catch(function() {
+          _fotoCache[alvoId] = fotoFinal
+          atualizarAvatars()
+          if (fileInput) fileInput.value = ''
+          alert('A foto foi aplicada, mas o navegador não permitiu guardá-la. Permita o armazenamento do site (ou saia do modo privado) e tente novamente.')
+        })
+      }
+
+      if (!cfg.ativo) {
+        guardarLocalmente('Foto de perfil actualizada com sucesso!')
+        return
+      }
+
+      enviarFotoParaServidor(registo, fotoFinal).then(function(url) {
+        _fotoCache[alvoId] = url
+        salvarReferenciaFoto(alvoId, url)
+        // Cópia local para funcionar sem internet
+        guardarFotoNoSistema(alvoId, fotoFinal).catch(function() {})
+        finalizar('Foto guardada no sistema e sincronizada com o servidor!')
+      }).catch(function(erro) {
+        console.warn('Falha ao enviar foto para o servidor:', erro)
+        guardarLocalmente('Servidor indisponível. A foto ficou guardada neste dispositivo.')
       })
     }
     img.onerror = function() { alert('Não foi possível ler a imagem seleccionada.') }
@@ -724,12 +839,52 @@ window.atualizarAvatars = function() {
     if (el) el.textContent = email
   })
 
-  // Mostrar primeiro o que já está em cache e depois confirmar no IndexedDB
-  aplicarFotoNosAvatares(_fotoCache[user.id] || '', inicial)
+  // 1) cache em memória, 2) foto guardada localmente, 3) foto no servidor
+  const direta = _fotoCache[user.id] || user.fotoUrl || ''
+  if (direta && direta.indexOf('http') === 0) {
+    testarImagem(direta).then(function(ok) {
+      aplicarFotoNosAvatares(ok ? direta : '', inicial)
+    })
+    return
+  }
+  if (direta) {
+    aplicarFotoNosAvatares(direta, inicial)
+    return
+  }
+
+  aplicarFotoNosAvatares('', inicial)
   obterFotoDoSistema(user.id).then(function(foto) {
     const atual = getCurrentUser()
     if (!atual || atual.id !== user.id) return
-    aplicarFotoNosAvatares(foto || '', inicial)
+    if (foto) {
+      aplicarFotoNosAvatares(foto, inicial)
+      return
+    }
+    const remota = urlPublicaFoto(user)
+    if (!remota) return
+    testarImagem(remota).then(function(ok) {
+      if (!ok) return
+      _fotoCache[user.id] = remota
+      aplicarFotoNosAvatares(remota, inicial)
+    })
+  })
+}
+
+// ---------- REMOVER FOTO DE PERFIL ----------
+window.removerFotoPerfil = function(userId) {
+  const registo = getUsers().find(function(u) { return u.id === userId; }) || getCurrentUser()
+  if (!registo) return
+  if (!confirm('Remover a foto de perfil?')) return
+
+  removerFotoDoSistema(userId).then(function() {
+    return apagarFotoDoServidor(registo)
+  }).then(function() {
+    salvarReferenciaFoto(userId, '')
+    delete _fotoCache[userId]
+    atualizarAvatars()
+    const input = document.getElementById('credPhoto')
+    if (input) input.value = ''
+    alert('Foto de perfil removida.')
   })
 }
 
