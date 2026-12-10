@@ -9,7 +9,7 @@ import {
   INSTITUTION_LABELS,
   ROLE_LABELS,
 } from "@/lib/data"
-import { ArrowLeft, Plus, FileText, Users, BarChart3, Trash2, Search } from "lucide.react"
+import { ArrowLeft, Plus, FileText, Users, BarChart3, Trash2, Search } from "lucide-react"
 import Link from "next/link"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -73,7 +73,7 @@ export default function InstituicaoDetailPage() {
     )
   }
 
-  const roleLabel = ROLE_LABELS.find((r) => r.value === inst.type)?.label || inst.type
+  const roleLabel = INSTITUTION_LABELS[inst.type] || inst.type
 
   return (
     <div className="space-y-6">

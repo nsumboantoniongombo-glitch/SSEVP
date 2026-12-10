@@ -12,7 +12,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import jsPDF from "jspdf"
 import "jspdf-autotable"
 import Papa from "papaparse"
-import { Download, FileText, BarChart3, Users, Print, Filter } from "lucide.react"
+import { Download, FileText, BarChart3, Users, Print, Filter } from "lucide-react"
 import Link from "next/link"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {

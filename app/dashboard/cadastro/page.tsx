@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { registerUser, getUsers, seedDefaultUsers } from "@/lib/auth"
-import { UserPlus, Mail, ShieldCheck, Users } from "lucide.react"
+import { UserPlus, Mail, ShieldCheck, Users } from "lucide-react"
 import Link from "next/link"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { authenticate, seedDefaultUsers } from "@/lib/auth"
-import { Mail, Lock, ShieldCheck, User, ArrowRight } from "lucide.react"
+import { Mail, Lock, ShieldCheck, User, ArrowRight } from "lucide-react"
 import Link from "next/link"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {

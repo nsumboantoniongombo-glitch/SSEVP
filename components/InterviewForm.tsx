@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { addInterview } from "@/lib/data"
-import { X, Mail, Phone, MapPin, User, Clock, Building, FileText } from "lucide.react"
+import { X, Mail, Phone, MapPin, User, Clock, Building, FileText } from "lucide-react"
 
 type RoleType = "diretor" | "motorista" | "tecnico" | "outro"
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { addCitizenSurvey } from "@/lib/data"
-import { X, Users, FileText, Building2 } from "lucide.react"
+import { X, Users, FileText, Building2 } from "lucide-react"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (

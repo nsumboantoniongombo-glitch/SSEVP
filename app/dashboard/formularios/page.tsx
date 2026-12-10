@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getInstitutions, getInterviews, addInterview, INSTITUTION_LABELS, ROLE_LABELS } from "@/lib/data"
 import InterviewForm from "@/components/InterviewForm"
-import { Plus, FileText, Building2, Users, Filter, Search } from "lucide.react"
+import { Plus, FileText, Building2, Users, Filter, Search } from "lucide-react"
 import Link from "next/link"
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
