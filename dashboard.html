@@ -2,427 +2,179 @@
 <html lang="pt-AO">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSEVP - Dashboard</title>
   <link rel="stylesheet" href="style.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    :root {
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --dark: #1e293b;
-      --gray: #f8fafc;
-      --border: #e2e8f0;
-    }
-    body {
-      background: var(--gray);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    .sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 100vh;
-      width: 250px;
-      background: var(--dark);
-      color: #fff;
-      z-index: 1000;
-      transition: transform 0.3s ease;
-      transform: translateX(-100%);
-      display: flex;
-      flex-direction: column;
-    }
-    .sidebar.open {
-      transform: translateX(0);
-    }
-    .sidebar-header {
-      padding: 1.5rem;
-      border-bottom: 1px solid #334155;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .sidebar-brand {
-      width: 32px;
-      height: 32px;
-      background: #3b82f6;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 18px;
-    }
-    .sidebar-brand-text {
-      font-weight: 700;
-      font-size: 1.25rem;
-      color: #fff;
-    }
-    .sidebar-nav {
-      flex: 1;
-      padding: 1rem;
-      overflow-y: auto;
-    }
-    .sidebar-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 16px;
-      border-radius: 8px;
-      color: #94a3b8;
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 500;
-      margin-bottom: 6px;
-      transition: all 0.2s;
-      border: none;
-      background: transparent;
-      width: 100%;
-      text-align: left;
-      cursor: pointer;
-    }
-    .sidebar-item:hover, .sidebar-item.active {
-      background: #3b82f6;
-      color: #fff;
-    }
-    .sidebar-item i {
-      width: 20px;
-    }
-    .sidebar-footer {
-      padding: 1rem;
-      border-top: 1px solid #334155;
-    }
-    .overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0,0,0,0.5);
-      z-index: 999;
-      display: none;
-      backdrop-filter: blur(2px);
-    }
-    .overlay.open {
-      display: block;
-    }
-    .navbar {
-      height: 64px;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 1.5rem;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .navbar-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 1.25rem;
-      color: var(--dark);
-      text-decoration: none;
-    }
-    .menu-toggle {
-      background: none;
-      border: none;
-      color: var(--dark);
-      font-size: 1.5rem;
-      cursor: pointer;
-      padding: 8px;
-      border-radius: 6px;
-    }
-    .menu-toggle:hover {
-      background: #f1f5f9;
-    }
-    .main-content {
-      margin-left: 0;
-      padding: 1.5rem;
-      transition: margin-left 0.3s ease;
-    }
-    @media (min-width: 992px) {
-      .sidebar {
-        transform: translateX(0);
-        position: static;
-        height: 100vh;
-        float: left;
-      }
-      .overlay {
-        display: none !important;
-      }
-      .main-content {
-        margin-left: 250px;
-      }
-    }
-    .stat-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-      height: 100%;
-    }
-    .stat-number {
-      font-size: 2rem;
-      font-weight: 700;
-      color: var(--primary);
-      margin-bottom: 4px;
-    }
-    .stat-label {
-      font-size: 0.85rem;
-      color: #64748b;
-      font-weight: 500;
-    }
-    .stat-icon {
-      width: 48px;
-      height: 48px;
-      background: #eff6ff;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #3b82f6;
-      font-size: 20px;
-    }
-    .card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-      overflow: hidden;
-    }
-    .card-header {
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      padding: 1rem 1.5rem;
-    }
-    .card-body {
-      padding: 1.5rem;
-    }
-    .chart-container {
-      position: relative;
-      height: 300px;
-    }
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 1.5rem;
-    }
-    .section-title {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--dark);
-      margin: 0;
-    }
-    .btn-action {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.2s;
-    }
-    .btn-action:hover {
-      background: var(--primary-hover);
-      color: #fff;
-    }
-    .text-primary-600 { color: #2563eb; }
-    .text-success-600 { color: #059669; }
-    .text-purple-600 { color: #7e22ce; }
-    .text-orange-600 { color: #ea580c; }
-    .bg-blue-50 { background: #eff6ff; }
-    .bg-green-50 { background: #f0fdf4; }
-    .bg-purple-50 { background: #faf5ff; }
-    .bg-orange-50 { background: #fff7ed; }
-    .border-0 { border: none; }
-    .rounded-3 { border-radius: 12px; }
-    .shadow-sm { box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-  </style>
 </head>
 <body>
-  <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
-    <i class="fas fa-bars"></i>
-  </button>
-  <div class="overlay" id="overlay"></div>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <div class="sidebar-brand">
-        <i class="fas fa-shield-halved"></i>
-      </div>
-      <span class="sidebar-brand-text">SSEVP</span>
+  <!-- Offcanvas Sidebar (Bootstrap 5) -->
+  <div class="offcanvas offcanvas-start" data-bs-scroll="true" data-bs-backdrop="false" tabindex="-1" id="sidebarOffcanvas">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" style="color:var(--dark)">
+        <i class="fas fa-shield-halved me-2 text-primary"></i>SSEVP
+      </h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
-    <nav class="sidebar-nav">
-      <button class="sidebar-item active" onclick="navigate('dashboard.html')">
-        <i class="fas fa-chart-pie"></i> Dashboard
-      </button>
-      <button class="sidebar-item" onclick="navigate('instituicoes.html')">
-        <i class="fas fa-building"></i> Instituições
-      </button>
-      <button class="sidebar-item" onclick="navigate('formularios.html')">
-        <i class="fas fa-file-contract"></i> Entrevistas (Inst.)
-      </button>
-      <button class="sidebar-item" onclick="navigate('cidadaos.html')">
-        <i class="fas fa-users"></i> Cidadãos (Inquérito)
-      </button>
-      <button class="sidebar-item" onclick="navigate('relatorios.html')">
-        <i class="fas fa-file-pdf"></i> Relatórios PDF/CSV
-      </button>
-      <button class="sidebar-item" onclick="navigate('sincronizacao.html')">
-        <i class="fas fa-share-alt"></i> Partilhar/Importar
-      </button>
-      <button class="sidebar-item" onclick="navigate('credenciais.html')">
-        <i class="fas fa-user-cog"></i> Minhas Credenciais
-      </button>
-      <button class="sidebar-item" onclick="navigate('cadastro.html')">
-        <i class="fas fa-user-plus"></i> Cadastro de Contas
-      </button>
-    </nav>
-    <div class="sidebar-footer">
-      <div class="d-flex align-items-center gap-10 mb-3">
-        <div class="sidebar-avatar" style="width:32px;height:32px;background:#334155;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-weight:600;font-size:0.875rem" id="sidebarAvatar">U</div>
-        <div>
-          <div class="sidebar-user-name" id="sidebarUserName" style="font-weight:600;color:#fff;font-size:0.875rem">Utilizador</div>
-          <div class="sidebar-user-email" id="sidebarUserEmail" style="font-size:0.75rem;color:#94a3b8">email@exemplo.ao</div>
-        </div>
+    <div class="offcanvas-body">
+      <nav class="nav flex-column">
+        <button class="nav-link active" onclick="navigate('dashboard.html')">
+          <i class="fas fa-chart-pie me-2"></i>Dashboard
+        </button>
+        <button class="nav-link" onclick="navigate('instituicoes.html')">
+          <i class="fas fa-building me-2"></i>Instituições
+        </button>
+        <button class="nav-link" onclick="navigate('formularios.html')">
+          <i class="fas fa-file-contract me-2"></i>Entrevistas (Inst.)
+        </button>
+        <button class="nav-link" onclick="navigate('cidadaos.html')">
+          <i class="fas fa-users me-2"></i>Cidadãos (Inquérito)
+        </button>
+        <button class="nav-link" onclick="navigate('relatorios.html')">
+          <i class="fas fa-file-pdf me-2"></i>Relatórios PDF/CSV
+        </button>
+        <button class="nav-link" onclick="navigate('sincronizacao.html')">
+          <i class="fas fa-share-alt me-2"></i>Partilhar/Importar
+        </button>
+        <button class="nav-link" onclick="navigate('credenciais.html')">
+          <i class="fas fa-user-cog me-2"></i>Minhas Credenciais
+        </button>
+        <button class="nav-link" onclick="navigate('cadastro.html')">
+          <i class="fas fa-user-plus me-2"></i>Cadastro de Contas
+        </button>
+      </nav>
+      <hr class="my-3">
+      <div class="text-center">
+        <button class="btn btn-danger w-auto" onclick="logout()">
+          <i class="fas fa-sign-out-alt me-2"></i>Sair
+        </button>
       </div>
-      <button class="sidebar-item" style="color:#ef4444" onclick="logout()">
-        <i class="fas fa-sign-out-alt"></i> Sair
-      </button>
     </div>
-  </aside>
+  </div>
 
+  <!-- Main Content -->
   <div class="main-content">
-    <nav class="navbar">
-      <a class="navbar-brand" href="#">
-        <div class="sidebar-brand" style="width:32px;height:32px">
-          <i class="fas fa-shield-halved" style="color:#fff;font-size:16px"></i>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+      <div class="container-fluid">
+        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas">
+          <i class="fas fa-bars"></i>
+        </button>
+        <a class="navbar-brand" href="#">
+          <i class="fas fa-shield-halved me-2 text-primary"></i>SSEVP
+        </a>
+        <div class="d-none d-lg-flex align-items-center gap-2">
+          <button class="btn btn-primary btn-sm" onclick="navigate('relatorios.html')">
+            <i class="fas fa-file-pdf me-1"></i> Relatórios
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="navigate('sincronizacao.html')">
+            <i class="fas fa-share-alt me-1"></i> Sync
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="logout()">
+            <i class="fas fa-sign-out-alt me-1"></i> Sair
+          </button>
         </div>
-        <span>SSEVP</span>
-      </a>
-      <div class="d-flex align-items-center gap-2">
-        <button class="btn-action d-none d-lg-block" onclick="navigate('relatorios.html')">
-          <i class="fas fa-file-pdf"></i> Relatórios
-        </button>
-        <button class="btn-action d-none d-lg-block" onclick="navigate('sincronizacao.html')">
-          <i class="fas fa-share-alt"></i> Sync
-        </button>
-        <button class="btn-action d-none d-lg-block" onclick="logout()">
-          <i class="fas fa-sign-out-alt"></i> Sair
-        </button>
       </div>
     </nav>
 
-    <div class="section-header mb-4">
-      <h2 class="section-title">Dashboard SSEVP</h2>
-    </div>
+    <div class="container-fluid py-3">
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="stat-label">Instituições Cadastradas</div>
+                <div class="stat-number text-primary-600" id="statInstituicoes">0</div>
+              </div>
+              <div class="stat-icon"><i class="fas fa-building"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="stat-label">Entrevistas Realizadas</div>
+                <div class="stat-number text-primary-600" id="statEntrevistas">0</div>
+              </div>
+              <div class="stat-icon" style="background:#e0e7ff;color:#4f46e5"><i class="fas fa-file-contract"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="stat-label">Inquéritos a Cidadãos</div>
+                <div class="stat-number text-success-600" id="statCidadaos">0</div>
+              </div>
+              <div class="stat-icon" style="background:#dcfce7;color:#059669"><i class="fas fa-users"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="stat-label">Dados Importados</div>
+                <div class="stat-number text-purple-600" id="statImportados">0</div>
+              </div>
+              <div class="stat-icon" style="background:#f3e8ff;color:#7e22ce"><i class="fas fa-share-alt"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-    <div class="row g-3 mb-4">
-      <div class="col-12 col-sm-6 col-lg-3">
-        <div class="stat-card">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="stat-label">Instituições Cadastradas</div>
-              <div class="stat-number text-primary-600" id="statInstituicoes">0</div>
+      <div class="row g-4">
+        <div class="col-12 col-lg-8">
+          <div class="card">
+            <div class="card-header">
+              <h5 class="card-title mb-0" style="color:var(--dark)">Entrevistas por Tipo de Entrevistado</h5>
             </div>
-            <div class="stat-icon"><i class="fas fa-building"></i></div>
+            <div class="card-body">
+              <div class="chart-container">
+                <canvas id="chartInstituicoes"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-4">
+          <div class="card">
+            <div class="card-header">
+              <h5 class="card-title mb-0" style="color:var(--dark)">Distribuição de Respostas</h5>
+            </div>
+            <div class="card-body">
+              <div class="chart-container">
+                <canvas id="chartDistribuicao"></canvas>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-12 col-sm-6 col-lg-3">
-        <div class="stat-card">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="stat-label">Entrevistas Realizadas</div>
-              <div class="stat-number text-primary-600" id="statEntrevistas">0</div>
-            </div>
-            <div class="stat-icon" style="background:#e0e7ff;color:#4f46e5"><i class="fas fa-file-contract"></i></div>
-          </div>
-        </div>
-      </div>
-      <div class="col-12 col-sm-6 col-lg-3">
-        <div class="stat-card">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="stat-label">Inquéritos a Cidadãos</div>
-              <div class="stat-number text-success-600" id="statCidadaos">0</div>
-            </div>
-            <div class="stat-icon" style="background:#dcfce7;color:#059669"><i class="fas fa-users"></i></div>
-          </div>
-        </div>
-      </div>
-      <div class="col-12 col-sm-6 col-lg-3">
-        <div class="stat-card">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="stat-label">Dados Importados</div>
-              <div class="stat-number text-purple-600" id="statImportados">0</div>
-            </div>
-            <div class="stat-icon" style="background:#f3e8ff;color:#7e22ce"><i class="fas fa-share-alt"></i></div>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <div class="row g-4">
-      <div class="col-12 col-lg-8">
-        <div class="card">
-          <div class="card-header">
-            <h5 class="card-title mb-0" style="color:var(--dark)">Entrevistas por Tipo de Entrevistado</h5>
-          </div>
-          <div class="card-body">
-            <div class="chart-container">
-              <canvas id="chartInstituicoes"></canvas>
+      <div class="row g-4 mt-4">
+        <div class="col-12 col-md-6">
+          <div class="card">
+            <div class="card-body">
+              <h6 class="text-primary font-semibold">Partilhar dados com colega</h6>
+              <p class="text-muted small mb-3">Exporte entrevistas e inquéritos por período e envie ao outro admin.</p>
+              <button class="btn btn-primary w-auto" onclick="navigate('sincronizacao.html')">
+                Ir para Partilha <i class="fas fa-arrow-right"></i>
+              </button>
             </div>
           </div>
         </div>
-      </div>
-      <div class="col-12 col-lg-4">
-        <div class="card">
-          <div class="card-header">
-            <h5 class="card-title mb-0" style="color:var(--dark">Distribuição de Respostas</h5>
-          </div>
-          <div class="card-body">
-            <div class="chart-container">
-              <canvas id="chartDistribuicao"></canvas>
+        <div class="col-12 col-md-6">
+          <div class="card">
+            <div class="card-body">
+              <h6 class="text-success font-semibold">Importar dados do colega</h6>
+              <p class="text-muted small mb-3">Receba o JSON do colega e mescle os dados no seu painel.</p>
+              <button class="btn btn-success w-auto" onclick="navigate('sincronizacao.html')">
+                Ir para Importação <i class="fas fa-arrow-right"></i>
+              </button>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="row g-4 mt-4">
-      <div class="col-12 col-md-6">
-        <div class="card">
-          <div class="card-body">
-            <h6 class="text-primary font-semibold">Partilhar dados com colega</h6>
-            <p class="text-muted small mb-3">Exporte entrevistas e inquéritos por período e envie ao outro admin.</p>
-            <button class="btn-action w-auto" onclick="navigate('sincronizacao.html')">
-              Ir para Partilha <i class="fas fa-arrow-right"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-      <div class="col-12 col-md-6">
-        <div class="card">
-          <div class="card-body">
-            <h6 class="text-success font-semibold">Importar dados do colega</h6>
-            <p class="text-muted small mb-3">Receba o JSON do colega e mescle os dados no seu painel.</p>
-            <button class="btn-action w-auto" onclick="navigate('sincronizacao.html')">
-              Ir para Importação <i class="fas fa-arrow-right"></i>
-            </button>
           </div>
         </div>
       </div>
@@ -437,25 +189,12 @@
         window.location.href = 'login.html'
         return
       }
-      document.getElementById('sidebarUserName').textContent = user.name
-      document.getElementById('sidebarUserEmail').textContent = user.email
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
       loadDashboardStats()
 
-      // Mobile menu toggle
-      const menuToggle = document.getElementById('menuToggle')
-      const sidebar = document.getElementById('sidebar')
-      const overlay = document.getElementById('overlay')
-      if (menuToggle && sidebar && overlay) {
-        function toggleMenu() {
-          sidebar.classList.toggle('open')
-          overlay.classList.toggle('open')
-        }
-        menuToggle.addEventListener('click', toggleMenu)
-        overlay.addEventListener('click', function() {
-          sidebar.classList.remove('open')
-          overlay.classList.remove('open')
-        })
+      // Initialize Bootstrap offcanvas
+      const offcanvasEl = document.getElementById('sidebarOffcanvas')
+      if (offcanvasEl) {
+        new bootstrap.Offcanvas(offcanvasEl)
       }
     })
 

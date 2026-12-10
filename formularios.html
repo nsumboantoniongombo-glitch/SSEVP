@@ -2,199 +2,152 @@
 <html lang="pt-AO">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSEVP - Entrevistas</title>
   <link rel="stylesheet" href="style.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  <style>
-    .modal-backdrop-custom {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1050;
-      display: none; backdrop-filter: blur(2px);
-    }
-    .modal-backdrop-custom.show { display: block; }
-    .modal-custom {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-      width: 100%; max-width: 800px; max-height: 90vh; overflow-y: auto; z-index: 1060;
-      opacity: 0; visibility: hidden; transition: all 0.3s;
-    }
-    .modal-custom.show { opacity: 1; visibility: visible; }
-    .modal-header-custom {
-      padding: 1rem 1.5rem; border-bottom: 1px solid #e2e8f0;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .modal-body-custom { padding: 1.5rem; }
-    .modal-footer-custom {
-      padding: 1rem 1.5rem; border-top: 1px solid #e2e8f0;
-      background: #f8fafc; display: flex; justify-content: flex-end; gap: 0.75rem;
-    }
-    .close-btn { background: none; border: none; font-size: 1.5rem; color: #94a3b8; cursor: pointer; line-height: 1; }
-    .close-btn:hover { color: #1e293b; }
-    .choice-group { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
-    .choice-btn {
-      padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 9999px;
-      background: #fff; color: var(--gray-600); font-size: 0.875rem; cursor: pointer; transition: var(--transition);
-    }
-    .choice-btn.selected { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .choice-btn:hover:not(.selected) { border-color: var(--primary); color: var(--primary); }
-    .question-block {
-      border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem;
-      margin-bottom: 0.75rem; background: var(--gray-50);
-    }
-    .question-number {
-      display: inline-block; background: var(--primary); color: #fff; font-size: 0.75rem;
-      font-weight: 700; padding: 0.125rem 0.5rem; border-radius: 0.375rem; margin-right: 0.5rem;
-    }
-    .question-text { font-weight: 500; color: var(--gray-800); margin-bottom: 0.5rem; }
-  </style>
 </head>
 <body>
-  <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
-  <div class="overlay" id="overlay"></div>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <div class="sidebar-brand"><i class="fas fa-shield-halved"></i></div>
-      <span class="sidebar-brand-text">SSEVP</span>
+  <!-- Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start" data-bs-scroll="true" data-bs-backdrop="false" tabindex="-1" id="sidebarOffcanvas">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" style="color:var(--dark)">
+        <i class="fas fa-shield-halved me-2 text-primary"></i>SSEVP
+      </h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
-    <nav class="sidebar-nav">
-      <button class="sidebar-item" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie"></i> Dashboard</button>
-      <button class="sidebar-item" onclick="navigate('instituicoes.html')"><i class="fas fa-building"></i> Instituições</button>
-      <button class="sidebar-item active" onclick="navigate('formularios.html')"><i class="fas fa-file-contract"></i> Entrevistas (Inst.)</button>
-      <button class="sidebar-item" onclick="navigate('cidadaos.html')"><i class="fas fa-users"></i> Cidadãos (Inquérito)</button>
-      <button class="sidebar-item" onclick="navigate('relatorios.html')"><i class="fas fa-file-pdf"></i> Relatórios PDF/CSV</button>
-      <button class="sidebar-item" onclick="navigate('sincronizacao.html')"><i class="fas fa-share-alt"></i> Partilhar/Importar</button>
-      <button class="sidebar-item" onclick="navigate('credenciais.html')"><i class="fas fa-user-cog"></i> Minhas Credenciais</button>
-      <button class="sidebar-item" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus"></i> Cadastro de Contas</button>
-    </nav>
-    <div class="sidebar-footer">
-      <div class="d-flex align-items-center gap-10 mb-3">
-        <div style="width:32px;height:32px;background:#334155;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-weight:600;font-size:0.875rem" id="sidebarAvatar">U</div>
-        <div>
-          <div class="sidebar-user-name" id="sidebarUserName" style="font-weight:600;color:#fff;font-size:0.875rem">Utilizador</div>
-          <div class="sidebar-user-email" id="sidebarUserEmail" style="font-size:0.75rem;color:#94a3b8">email@exemplo.ao</div>
-        </div>
+    <div class="offcanvas-body">
+      <nav class="nav flex-column">
+        <button class="nav-link" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie me-2"></i>Dashboard</button>
+        <button class="nav-link" onclick="navigate('instituicoes.html')"><i class="fas fa-building me-2"></i>Instituições</button>
+        <button class="nav-link active" onclick="navigate('formularios.html')"><i class="fas fa-file-contract me-2"></i>Entrevistas (Inst.)</button>
+        <button class="nav-link" onclick="navigate('cidadaos.html')"><i class="fas fa-users me-2"></i>Cidadãos (Inquérito)</button>
+        <button class="nav-link" onclick="navigate('relatorios.html')"><i class="fas fa-file-pdf me-2"></i>Relatórios PDF/CSV</button>
+        <button class="nav-link" onclick="navigate('sincronizacao.html')"><i class="fas fa-share-alt me-2"></i>Partilhar/Importar</button>
+        <button class="nav-link" onclick="navigate('credenciais.html')"><i class="fas fa-user-cog me-2"></i>Minhas Credenciais</button>
+        <button class="nav-link" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus me-2"></i>Cadastro de Contas</button>
+      </nav>
+      <hr class="my-3">
+      <div class="text-center">
+        <button class="btn btn-danger w-auto" onclick="logout()"><i class="fas fa-sign-out-alt me-2"></i>Sair</button>
       </div>
-      <button class="sidebar-item" style="color:#ef4444" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
     </div>
-  </aside>
+  </div>
 
   <div class="main-content">
-    <nav class="navbar">
-      <a class="navbar-brand" href="#"><div class="sidebar-brand" style="width:32px;height:32px"><i class="fas fa-shield-halved" style="color:#fff;font-size:16px"></i></div><span>SSEVP</span></a>
-      <div class="navbar-actions">
-        <button class="btn-action" onclick="openFormModal()"><i class="fas fa-plus"></i> Nova Entrevista</button>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+      <div class="container-fluid">
+        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas">
+          <i class="fas fa-bars"></i>
+        </button>
+        <a class="navbar-brand" href="#"><i class="fas fa-shield-halved me-2 text-primary"></i>SSEVP</a>
+        <div class="d-none d-lg-flex align-items-center gap-2">
+          <button class="btn btn-primary btn-sm" onclick="openFormModal()"><i class="fas fa-plus me-1"></i> Nova Entrevista</button>
+        </div>
       </div>
     </nav>
 
-    <div class="section-header mb-4">
-      <div>
-        <h2 class="section-title">Entrevistas e Formulários</h2>
-        <p class="section-subtitle">Informatize os guiões de entrevista (C1-C4) do dossiê SSEVP.</p>
+    <div class="container-fluid py-3">
+      <div class="section-header mb-4">
+        <div>
+          <h2 class="section-title">Entrevistas e Formulários</h2>
+          <p class="section-subtitle">Informatize os guiões de entrevista (C1-C4) do dossiê SSEVP.</p>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-4 col-lg-3">
+          <select class="form-select" id="filterInst" onchange="loadInterviews()">
+            <option value="">Todas as instituições</option>
+          </select>
+        </div>
+        <div class="col-12 col-sm-4 col-lg-3">
+          <select class="form-select" id="filterRole" onchange="loadInterviews()">
+            <option value="">Todos os tipos</option>
+            <option value="diretor">Director / Comandante</option>
+            <option value="motorista">Motorista</option>
+            <option value="tecnico">Técnico</option>
+            <option value="outro">Outro responsável</option>
+          </select>
+        </div>
+        <div class="col-12 col-sm-4 col-lg-6">
+          <input type="text" class="form-control" id="searchInt" placeholder="Buscar entrevistas..." oninput="loadInterviews()">
+        </div>
+      </div>
+
+      <div class="row g-3" id="interviewsGrid">
+        <!-- Carregado via JS -->
       </div>
     </div>
+  </div>
 
-    <div class="row g-3 mb-4">
-      <div class="col-12 col-sm-4 col-lg-3">
-        <select class="form-select" id="filterInst" onchange="loadInterviews()">
-          <option value="">Todas as instituições</option>
-        </select>
-      </div>
-      <div class="col-12 col-sm-4 col-lg-3">
-        <select class="form-select" id="filterRole" onchange="loadInterviews()">
-          <option value="">Todos os tipos</option>
-          <option value="diretor">Director / Comandante</option>
-          <option value="motorista">Motorista</option>
-          <option value="tecnico">Técnico</option>
-          <option value="outro">Outro responsável</option>
-        </select>
-      </div>
-      <div class="col-12 col-sm-4 col-lg-6">
-        <input type="text" class="form-control" id="searchInt" placeholder="Buscar entrevistas..." oninput="loadInterviews()">
-      </div>
-    </div>
-
-    <div class="row g-3" id="interviewsGrid">
-      <!-- Carregado via JS -->
-    </div>
-
-    <!-- Modal Nova Entrevista -->
-    <div class="modal-backdrop-custom" id="formBackdrop" onclick="closeFormModal()"></div>
-    <div class="modal-custom" id="formModal">
-      <div class="modal-header-custom">
-        <h5 class="modal-title mb-0" id="formModalTitle" style="color:var(--dark)">Nova Entrevista</h5>
-        <button class="close-btn" onclick="closeFormModal()">&times;</button>
-      </div>
-      <div class="modal-body-custom">
-        <form id="formModalForm">
-          <div class="form-group mb-3">
-            <label class="form-label">Instituição</label>
-            <select class="form-select" id="formInst" required></select>
-          </div>
-          <div class="form-group mb-3">
-            <label class="form-label">Tipo de entrevistado</label>
-            <select class="form-select" id="formRole" required onchange="updateFormFields()">
-              <option value="diretor">Director / Comandante / Responsável Institucional (C1)</option>
-              <option value="motorista">Motorista de Viatura Prioritária (C2)</option>
-              <option value="tecnico">Responsável Técnico (C3)</option>
-              <option value="outro">Outro Responsável</option>
-            </select>
-          </div>
-          <div class="row g-3 mb-3">
-            <div class="col-12 col-md-6">
-              <label class="form-label">Nome (opcional)</label>
-              <input type="text" class="form-control" id="formName">
+  <!-- Modal Nova Entrevista -->
+  <div class="modal fade" id="formModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="formModalTitle">Nova Entrevista</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="formModalForm">
+            <div class="form-group mb-3">
+              <label class="form-label">Instituição</label>
+              <select class="form-select" id="formInst" required></select>
             </div>
-            <div class="col-12 col-md-6">
-              <label class="form-label">Data</label>
-              <input type="date" class="form-control" id="formData" required>
+            <div class="form-group mb-3">
+              <label class="form-label">Tipo de entrevistado</label>
+              <select class="form-select" id="formRole" required onchange="updateFormFields()">
+                <option value="diretor">Director / Comandante / Responsável Institucional (C1)</option>
+                <option value="motorista">Motorista de Viatura Prioritária (C2)</option>
+                <option value="tecnico">Responsável Técnico (C3)</option>
+                <option value="outro">Outro Responsável</option>
+              </select>
             </div>
-          </div>
-          <div class="form-group mb-3">
-            <label class="form-label">Local</label>
-            <input type="text" class="form-control" id="formLocal" required placeholder="Ex: Gabinete do Diretor">
-          </div>
-          <div class="form-group mb-3">
-            <label class="form-label">Entrevistador</label>
-            <input type="text" class="form-control" id="formEntrevistador" required placeholder="Seu nome">
-          </div>
-          <div id="formExtraFields"></div>
-          <div class="form-group mb-3">
-            <label class="form-label">Perguntas da entrevista</label>
-            <div id="formQuestions"></div>
-          </div>
-        </form>
-      </div>
-      <div class="modal-footer-custom">
-        <button class="btn btn-outline" onclick="closeFormModal()">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveInterview()">Guardar Entrevista</button>
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label">Nome (opcional)</label>
+                <input type="text" class="form-control" id="formName">
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Data</label>
+                <input type="date" class="form-control" id="formData" required>
+              </div>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">Local</label>
+              <input type="text" class="form-control" id="formLocal" required placeholder="Ex: Gabinete do Diretor">
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">Entrevistador</label>
+              <input type="text" class="form-control" id="formEntrevistador" required placeholder="Seu nome">
+            </div>
+            <div id="formExtraFields"></div>
+            <div class="form-group mb-3">
+              <label class="form-label">Perguntas da entrevista</label>
+              <div id="formQuestions"></div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="saveInterview()">Guardar Entrevista</button>
+        </div>
       </div>
     </div>
-  </main>
+  </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script src="app.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       const user = getCurrentUser()
       if (!user) { window.location.href = 'login.html'; return }
-      document.getElementById('sidebarUserName').textContent = user.name
-      document.getElementById('sidebarUserEmail').textContent = user.email
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
       document.getElementById('formEntrevistador').value = user.name
       document.getElementById('formData').value = new Date().toISOString().split('T')[0]
       loadFilterInstitutions()
       loadInterviews()
-
-      // Mobile menu
-      const menuToggle = document.getElementById('menuToggle')
-      const sidebar = document.getElementById('sidebar')
-      const overlay = document.getElementById('overlay')
-      if (menuToggle && sidebar && overlay) {
-        function toggleMenu() { sidebar.classList.toggle('open'); overlay.classList.toggle('open') }
-        menuToggle.addEventListener('click', toggleMenu)
-        overlay.addEventListener('click', function() { sidebar.classList.remove('open'); overlay.classList.remove('open') })
-      }
     })
 
     const QUESTIONS = {
@@ -287,7 +240,6 @@
         opt.textContent = inst.name
         sel.appendChild(opt)
       })
-      })
     }
 
     function loadInterviews() {
@@ -309,11 +261,12 @@
       interviews.forEach(int => {
         const col = document.createElement('div')
         col.className = 'col-12 col-sm-6 col-lg-4'
+        const inst = getInstitutions().find(i => i.id === int.institutionId)
         col.innerHTML = `
           <div class="card">
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-start mb-2">
-                <span class="badge badge-blue">${INSTITUTION_TYPES[int.institutionName && getInstitutions().find(i=>i.id===int.institutionId)?.type || ''] || ''}</span>
+                <span class="badge badge-blue">${INSTITUTION_TYPES[int.institutionName && inst ? inst.type : ''] || ''}</span>
                 <span class="badge badge-gray">${ROLE_LABELS[int.role] || int.role}</span>
               </div>
               <h6 class="font-semibold mb-1">${int.name || 'Sem nome'}</h6>
@@ -347,13 +300,7 @@
         sel.appendChild(opt)
       })
       updateFormFields()
-      document.getElementById('formBackdrop').classList.add('show')
-      document.getElementById('formModal').classList.add('show')
-    }
-
-    function closeFormModal() {
-      document.getElementById('formBackdrop').classList.remove('show')
-      document.getElementById('formModal').classList.remove('show')
+      new bootstrap.Modal(document.getElementById('formModal')).show()
     }
 
     function updateFormFields() {
@@ -440,7 +387,7 @@
           ...responses,
           data: document.getElementById('formData').value
         })
-        closeFormModal()
+        bootstrap.Modal.getInstance(document.getElementById('formModal')).hide()
         loadInterviews()
       } catch (e) {
         alert('Erro ao salvar entrevista.')

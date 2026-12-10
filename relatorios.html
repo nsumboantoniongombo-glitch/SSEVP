@@ -2,177 +2,165 @@
 <html lang="pt-AO">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SSEVP - Relatórios</title>
   <link rel="stylesheet" href="style.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <style>
-    .modal-backdrop-custom {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1050;
-      display: none; backdrop-filter: blur(2px);
-    }
-    .modal-backdrop-custom.show { display: block; }
-    .modal-custom {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-      width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; z-index: 1060;
-      opacity: 0; visibility: hidden; transition: all 0.3s;
-    }
-    .modal-custom.show { opacity: 1; visibility: visible; }
-    .modal-header-custom {
-      padding: 1rem 1.5rem; border-bottom: 1px solid #e2e8f0;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .modal-body-custom { padding: 1.5rem; }
-    .modal-footer-custom {
-      padding: 1rem 1.5rem; border-top: 1px solid #e2e8f0;
-      background: #f8fafc; display: flex; justify-content: flex-end; gap: 0.75rem;
-    }
-    .close-btn { background: none; border: none; font-size: 1.5rem; color: #94a3b8; cursor: pointer; line-height: 1; }
-    .close-btn:hover { color: #1e293b; }
-  </style>
 </head>
 <body>
-  <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
-  <div class="overlay" id="overlay"></div>
-
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <div class="sidebar-brand"><i class="fas fa-shield-halved"></i></div>
-      <span class="sidebar-brand-text">SSEVP</span>
+  <!-- Offcanvas Sidebar -->
+  <div class="offcanvas offcanvas-start" data-bs-scroll="true" data-bs-backdrop="false" tabindex="-1" id="sidebarOffcanvas">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" style="color:var(--dark)">
+        <i class="fas fa-shield-halved me-2 text-primary"></i>SSEVP
+      </h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
-    <nav class="sidebar-nav">
-      <button class="sidebar-item" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie"></i> Dashboard</button>
-      <button class="sidebar-item" onclick="navigate('instituicoes.html')"><i class="fas fa-building"></i> Instituições</button>
-      <button class="sidebar-item" onclick="navigate('formularios.html')"><i class="fas fa-file-contract"></i> Entrevistas (Inst.)</button>
-      <button class="sidebar-item" onclick="navigate('cidadaos.html')"><i class="fas fa-users"></i> Cidadãos (Inquérito)</button>
-      <button class="sidebar-item active" onclick="navigate('relatorios.html')"><i class="fas fa-file-pdf"></i> Relatórios PDF/CSV</button>
-      <button class="sidebar-item" onclick="navigate('sincronizacao.html')"><i class="fas fa-share-alt"></i> Partilhar/Importar</button>
-      <button class="sidebar-item" onclick="navigate('credenciais.html')"><i class="fas fa-user-cog"></i> Minhas Credenciais</button>
-      <button class="sidebar-item" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus"></i> Cadastro de Contas</button>
-    </nav>
-    <div class="sidebar-footer">
-      <div class="d-flex align-items-center gap-10 mb-3">
-        <div style="width:32px;height:32px;background:#334155;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-weight:600;font-size:0.875rem" id="sidebarAvatar">U</div>
-        <div>
-          <div class="sidebar-user-name" id="sidebarUserName" style="font-weight:600;color:#fff;font-size:0.875rem">Utilizador</div>
-          <div class="sidebar-user-email" id="sidebarUserEmail" style="font-size:0.75rem;color:#94a3b8">email@exemplo.ao</div>
-        </div>
+    <div class="offcanvas-body">
+      <nav class="nav flex-column">
+        <button class="nav-link" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie me-2"></i>Dashboard</button>
+        <button class="nav-link" onclick="navigate('instituicoes.html')"><i class="fas fa-building me-2"></i>Instituições</button>
+        <button class="nav-link" onclick="navigate('formularios.html')"><i class="fas fa-file-contract me-2"></i>Entrevistas (Inst.)</button>
+        <button class="nav-link" onclick="navigate('cidadaos.html')"><i class="fas fa-users me-2"></i>Cidadãos (Inquérito)</button>
+        <button class="nav-link active" onclick="navigate('relatorios.html')"><i class="fas fa-file-pdf me-2"></i>Relatórios PDF/CSV</button>
+        <button class="nav-link" onclick="navigate('sincronizacao.html')"><i class="fas fa-share-alt me-2"></i>Partilhar/Importar</button>
+        <button class="nav-link" onclick="navigate('credenciais.html')"><i class="fas fa-user-cog me-2"></i>Minhas Credenciais</button>
+        <button class="nav-link" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus me-2"></i>Cadastro de Contas</button>
+      </nav>
+      <hr class="my-3">
+      <div class="text-center">
+        <button class="btn btn-danger w-auto" onclick="logout()"><i class="fas fa-sign-out-alt me-2"></i>Sair</button>
       </div>
-      <button class="sidebar-item" style="color:#ef4444" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
     </div>
-  </aside>
+  </div>
 
   <div class="main-content">
-    <nav class="navbar">
-      <a class="navbar-brand" href="#"><div class="sidebar-brand" style="width:32px;height:32px"><i class="fas fa-shield-halved" style="color:#fff;font-size:16px"></i></div><span>SSEVP</span></a>
-      <div class="navbar-actions"></div>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm">
+      <div class="container-fluid">
+        <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas">
+          <i class="fas fa-bars"></i>
+        </button>
+        <a class="navbar-brand" href="#"><i class="fas fa-shield-halved me-2 text-primary"></i>SSEVP</a>
+        <div class="d-none d-lg-flex align-items-center gap-2"></div>
+      </div>
     </nav>
 
-    <div class="section-header mb-4">
-      <div>
-        <h2 class="section-title">Relatórios e Exportação</h2>
-        <p class="section-subtitle">Gere relatórios estatísticos em PDF e CSV para o TFC.</p>
+    <div class="container-fluid py-3">
+      <div class="section-header mb-4">
+        <div>
+          <h2 class="section-title">Relatórios e Exportação</h2>
+          <p class="section-subtitle">Gere relatórios estatísticos em PDF e CSV para o TFC.</p>
+        </div>
+        <div class="d-flex align-items-end gap-2">
+          <select class="form-select form-select-sm" id="filterInst" onchange="loadReports()">
+            <option value="">Todas as instituições</option>
+          </select>
+        </div>
       </div>
-    </div>
 
-    <div class="row g-3 mb-4">
-      <div class="col-12 col-sm-4 col-lg-3">
-        <select class="form-select" id="filterInst" onchange="loadReports()">
-          <option value="">Todas as instituições</option>
-        </select>
+      <div id="importNotice" class="alert alert-warning" style="display:none;">
+        <i class="fas fa-share-alt me-2"></i>
+        Existem dados importados no sistema. Ao gerar o relatório, escolha se deseja incluí-los.
       </div>
-      <div class="col-12 col-sm-8 col-lg-9 d-flex gap-2">
-        <button class="btn btn-outline flex-1" onclick="setTab('entrevistas')" id="tabEntrevistas">Entrevistas (Inst.)</button>
-        <button class="btn btn-outline flex-1" onclick="setTab('cidadaos')" id="tabCidadaos">Cidadãos (Inquérito)</button>
-        <button class="btn btn-outline flex-1" onclick="setTab('geral')" id="tabGeral">Geral</button>
-      </div>
-    </div>
 
-    <div id="importNotice" class="alert alert-warning" style="display:none;">
-      <i class="fas fa-share-alt me-2"></i>
-      Existem dados importados no sistema. Ao gerar o relatório, escolha se deseja incluí-los.
-    </div>
-
-    <div class="row g-3 mb-6" id="statsRow"></div>
-
-    <div class="row g-4 mb-6">
-      <div class="col-12 col-lg-6">
-        <div class="card">
-          <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Gráfico de Distribuição</h5></div>
-          <div class="card-body">
-            <div class="chart-container"><canvas id="chartReports"></canvas></div>
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-lg-4">
+          <div class="card">
+            <div class="card-body">
+              <div class="text-3xl font-bold text-primary-600" id="statTotal">0</div>
+              <div class="text-muted text-sm">Registos</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-4">
+          <div class="card">
+            <div class="card-body">
+              <div class="text-3xl font-bold text-success-600" id="statInstituicoes">0</div>
+              <div class="text-muted text-sm">Instituições</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-4">
+          <div class="card">
+            <div class="card-body">
+              <div class="text-3xl font-bold text-purple-600" id="statImportados">0</div>
+              <div class="text-muted text-sm">Importados</div>
+            </div>
           </div>
         </div>
       </div>
-      <div class="col-12 col-lg-6">
-        <div class="card">
-          <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Tabela de Dados</h5></div>
-          <div class="card-body" style="max-height:400px; overflow-y:auto;">
-            <table class="table table-sm" id="reportTable">
-              <thead><tr></tr></thead>
-              <tbody></tbody>
-            </table>
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-6">
+          <div class="card">
+            <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Gráfico de Distribuição</h5></div>
+            <div class="card-body">
+              <div class="chart-container">
+                <canvas id="chartReports"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-6">
+          <div class="card">
+            <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Tabela de Dados</h5></div>
+            <div class="card-body" style="max-height:400px; overflow-y:auto;">
+              <table class="table table-sm" id="reportTable">
+                <thead><tr></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Exportar Relatório</h5></div>
+        <div class="card-body">
+          <p class="text-muted text-sm mb-3">Os relatórios contêm dados de entrevistas e inquéritos, com indicação da origem (local ou importado).</p>
+          <div class="space-y-2">
+            <button class="btn btn-primary w-auto" onclick="exportReport('csv')"><i class="fas fa-file-csv me-2"></i> Exportar CSV</button>
+            <button class="btn btn-danger w-auto" onclick="exportReport('pdf')"><i class="fas fa-file-pdf me-2"></i> Exportar PDF</button>
+            <button class="btn btn-outline w-auto" onclick="window.print()"><i class="fas fa-print me-2"></i> Imprimir Página</button>
           </div>
         </div>
       </div>
     </div>
+  </div>
 
-    <div class="card">
-      <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Exportar Relatório</h5></div>
-      <div class="card-body">
-        <p class="text-muted text-sm mb-3">Os relatórios contêm dados de entrevistas e inquéritos, com indicação da origem (local ou importado).</p>
-        <div class="space-y-2">
-          <button class="btn btn-primary w-full" onclick="exportReport('csv')"><i class="fas fa-file-csv me-2"></i> Exportar CSV</button>
-          <button class="btn btn-danger w-full" onclick="exportReport('pdf')"><i class="fas fa-file-pdf me-2"></i> Exportar PDF</button>
-          <button class="btn btn-outline w-full" onclick="window.print()"><i class="fas fa-print me-2"></i> Imprimir Página</button>
+  <!-- Modal Migração -->
+  <div class="modal fade" id="migrationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Incluir dados importados?</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p>Existem dados importados do colega neste relatório. Deseja incluí-los?</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" onclick="chooseMigration('importados', 'csv')">Sim, incluir (CSV)</button>
+          <button type="button" class="btn btn-danger" onclick="chooseMigration('importados', 'pdf')">Sim, incluir (PDF)</button>
+          <button type="button" class="btn btn-secondary" onclick="chooseMigration('locais', 'csv')">Não, apenas locais (CSV)</button>
+          <button type="button" class="btn btn-secondary" onclick="chooseMigration('locais', 'pdf')">Não, apenas locais (PDF)</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Modal Migração -->
-    <div class="modal-backdrop-custom" id="migrationBackdrop" onclick="closeMigration()"></div>
-    <div class="modal-custom" id="migrationModal">
-      <div class="modal-header-custom">
-        <h5 class="modal-title mb-0" style="color:var(--dark)">Incluir dados importados?</h5>
-        <button class="close-btn" onclick="closeMigration()">&times;</button>
-      </div>
-      <div class="modal-body-custom">
-        <p>Existem dados importados do colega neste relatório. Deseja incluí-los?</p>
-      </div>
-      <div class="modal-footer-custom">
-        <button class="btn btn-primary flex-1" onclick="chooseMigration('importados', 'csv')">Sim, incluir (CSV)</button>
-        <button class="btn btn-danger flex-1" onclick="chooseMigration('importados', 'pdf')">Sim, incluir (PDF)</button>
-        <button class="btn btn-secondary flex-1" onclick="chooseMigration('locais', 'csv')">Não, apenas locais (CSV)</button>
-        <button class="btn btn-secondary flex-1" onclick="chooseMigration('locais', 'pdf')">Não, apenas locais (PDF)</button>
-        <button class="btn btn-outline flex-1" onclick="closeMigration()">Cancelar</button>
-      </div>
-    </div>
-  </main>
-
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script src="app.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       const user = getCurrentUser()
       if (!user) { window.location.href = 'login.html'; return }
-      document.getElementById('sidebarUserName').textContent = user.name
-      document.getElementById('sidebarUserEmail').textContent = user.email
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
       loadFilterInstitutions()
       setTab('entrevistas')
-
-      // Mobile menu
-      const menuToggle = document.getElementById('menuToggle')
-      const sidebar = document.getElementById('sidebar')
-      const overlay = document.getElementById('overlay')
-      if (menuToggle && sidebar && overlay) {
-        function toggleMenu() { sidebar.classList.toggle('open'); overlay.classList.toggle('open') }
-        menuToggle.addEventListener('click', toggleMenu)
-        overlay.addEventListener('click', function() { sidebar.classList.remove('open'); overlay.classList.remove('open') })
-      }
     })
 
     let currentTab = 'entrevistas'
@@ -212,59 +200,13 @@
 
       const statsRow = document.getElementById('statsRow')
       if (currentTab === 'entrevistas') {
-        statsRow.innerHTML = `
-          <div class="col-12 col-sm-6 col-lg-4">
-            <div class="card">
-              <div class="card-body">
-                <div class="text-3xl font-bold text-primary-600">${fi.length}</div>
-                <div class="text-muted text-sm">Entrevistas</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <div class="card">
-              <div class="card-body">
-                <div class="text-3xl font-bold text-success-600">${new Set(fi.map(i=>i.institutionId)).size}</div>
-                <div class="text-muted text-sm">Instituições</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <div class="card">
-              <div class="card-body">
-                <div class="text-3xl font-bold text-purple-600">${fi.filter(i=>i._importedFrom).length}</div>
-                <div class="text-muted text-sm">Importados</div>
-              </div>
-            </div>
-          </div>
-        `
+        document.getElementById('statTotal').textContent = fi.length
+        document.getElementById('statInstituicoes').textContent = new Set(fi.map(i=>i.institutionId)).size
+        document.getElementById('statImportados').textContent = fi.filter(i=>i._importedFrom).length
       } else {
-        statsRow.innerHTML = `
-          <div class="col-12 col-sm-6 col-lg-4">
-            <div class="card">
-              <div class="card-body">
-                <div class="text-3xl font-bold text-success-600">${fs.length}</div>
-                <div class="text-muted text-sm">Inquéritos</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <div class="card">
-              <div class="card-body">
-                <div class="text-3xl font-bold text-indigo-600">150</div>
-                <div class="text-muted text-sm">Meta (n=150)</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-12 col-sm-6 col-lg-4">
-            <div class="card">
-              <div class="card-body">
-                <div class="text-3xl font-bold text-orange-600">${Math.round(fs.length/150*100)}%</div>
-                <div class="text-muted text-sm">Progresso</div>
-              </div>
-            </div>
-          </div>
-        `
+        document.getElementById('statTotal').textContent = fs.length
+        document.getElementById('statInstituicoes').textContent = 150
+        document.getElementById('statImportados').textContent = Math.round(fs.length/150*100) + '%'
       }
 
       const ctx = document.getElementById('chartReports').getContext('2d')
@@ -322,21 +264,16 @@
       const surveys = getSurveys() || []
       const hasImp = interviews.some(i => i._importedFrom) || surveys.some(s => s._importedFrom)
       if (hasImp && currentTab !== 'geral') {
-        document.getElementById('migrationBackdrop').classList.add('show')
-        document.getElementById('migrationModal').classList.add('show')
+        new bootstrap.Modal(document.getElementById('migrationModal')).show()
         return
       }
       performExport(format)
     }
 
     function chooseMigration(choice, format) {
-      closeMigration()
+      const bsModal = bootstrap.Modal.getInstance(document.getElementById('migrationModal'))
+      if (bsModal) bsModal.hide()
       performExport(format)
-    }
-
-    function closeMigration() {
-      document.getElementById('migrationBackdrop').classList.remove('show')
-      document.getElementById('migrationModal').classList.remove('show')
     }
 
     function performExport(format) {

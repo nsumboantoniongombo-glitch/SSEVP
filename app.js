@@ -374,7 +374,7 @@ function showAlert(containerId, type, message) {
 seedDefaultUsers()
 seedInstitutions()
 
-// ---------- GLOBALS ----------
+// ---------- GLOBALS (para uso direto no HTML) ----------
 window.navigate = navigate
 window.logout = logout
 window.requireAuth = requireAuth
