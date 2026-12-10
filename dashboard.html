@@ -306,9 +306,6 @@
 
   <div class="main-content">
     <nav class="navbar">
-      <button class="menu-toggle" id="menuToggleTop" aria-label="Menu">
-        <i class="fas fa-bars"></i>
-      </button>
       <a class="navbar-brand" href="#">
         <div class="sidebar-brand" style="width:32px;height:32px">
           <i class="fas fa-shield-halved" style="color:#fff;font-size:16px"></i>
@@ -457,7 +454,6 @@
       }
 
       menuToggle.addEventListener('click', toggleMenu)
-      menuToggleTop.addEventListener('click', toggleMenu)
       overlay.addEventListener('click', function() {
         sidebar.classList.remove('open')
         overlay.classList.remove('open')
