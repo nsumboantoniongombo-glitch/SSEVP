@@ -2,20 +2,20 @@
 <html lang="pt-AO">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SSEVP - Cadastro de Contas</title>
   <link rel="stylesheet" href="style.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 </head>
-<body class="app-layout">
-  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
+<body>
+  <button class="menu-toggle d-lg-none" id="menuToggle" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
   <div class="overlay" id="overlay"></div>
 
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>SSEVP</span>
+    <div class="sidebar-header">
+      <div class="sidebar-brand"><i class="fas fa-shield-halved"></i></div>
+      <span class="sidebar-brand-text">SSEVP</span>
     </div>
     <nav class="sidebar-nav">
       <button class="sidebar-item" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie"></i> Dashboard</button>
@@ -28,34 +28,35 @@
       <button class="sidebar-item active" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus"></i> Cadastro de Contas</button>
     </nav>
     <div class="sidebar-footer">
-      <div class="sidebar-user">
-        <div class="sidebar-avatar" id="sidebarAvatar">U</div>
-        <div class="sidebar-user-info">
-          <div class="sidebar-user-name" id="sidebarUserName">Utilizador</div>
-          <div class="sidebar-user-email" id="sidebarUserEmail">email@exemplo.ao</div>
+      <div class="d-flex align-items-center gap-10 mb-3">
+        <div style="width:32px;height:32px;background:#334155;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-weight:600;font-size:0.875rem" id="sidebarAvatar">U</div>
+        <div>
+          <div class="sidebar-user-name" id="sidebarUserName" style="font-weight:600;color:#fff;font-size:0.875rem">Utilizador</div>
+          <div class="sidebar-user-email" id="sidebarUserEmail" style="font-size:0.75rem;color:#94a3b8">email@exemplo.ao</div>
         </div>
       </div>
-      <button class="sidebar-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+      <button class="sidebar-item" style="color:#ef4444" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
     </div>
   </aside>
 
-  <main class="app-main">
+  <div class="main-content">
     <nav class="navbar">
-      <div class="navbar-brand"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SSEVP</span></div>
+      <button class="menu-toggle d-lg-none" id="menuToggleTop" aria-label="Menu"><i class="fas fa-bars"></i></button>
+      <a class="navbar-brand" href="#"><div class="sidebar-brand" style="width:32px;height:32px"><i class="fas fa-shield-halved" style="color:#fff;font-size:16px"></i></div><span>SSEVP</span></a>
       <div class="navbar-actions"></div>
     </nav>
 
     <div class="section-header mb-4">
       <div>
         <h2 class="section-title">Cadastro de Contas</h2>
-        <p class="section-subtitle">Cadastre as contas de administrador (ex: sua e do colega) para acesso ao painel SSEVP.</p>
+        <p class="section-subtitle">Cadastre as contas de administrador para acesso ao painel SSEVP.</p>
       </div>
     </div>
 
-    <div class="grid grid-3 mb-4">
-      <div class="col-span-2 lg:col-span-3">
+    <div class="row g-4">
+      <div class="col-12 col-lg-8">
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Nova Conta de Administrador</h3></div>
+          <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Nova Conta de Administrador</h5></div>
           <div class="card-body">
             <form id="cadForm">
               <div class="form-group mb-3">
@@ -64,7 +65,7 @@
               </div>
               <div class="form-group mb-3">
                 <label class="form-label">E-mail institucional</label>
-                <input type="email" class="form-control" id="cadEmail" placeholder="exemplo@kimpa vita.ao" required>
+                <input type="email" class="form-control" id="cadEmail" placeholder="exemplo@exemplo.com" required>
               </div>
               <div class="form-group mb-3">
                 <label class="form-label">Senha</label>
@@ -81,36 +82,38 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header"><h3 class="card-title">Contas sugeridas</h3></div>
-        <div class="card-body">
-          <div class="d-flex align-items-center gap-3 p-3 mb-3 rounded bg-blue-50 border border-blue-200">
-            <i class="fas fa-user text-blue-600"></i>
-            <div>
-              <div class="font-semibold">Nsumbo António Ngombo</div>
-              <div class="text-muted text-xs">nsumbo@gmail.com</div>
+      <div class="col-12 col-lg-4">
+        <div class="card">
+          <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Contas sugeridas</h5></div>
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-3 p-3 mb-3 rounded bg-blue-50 border border-blue-200">
+              <i class="fas fa-user text-blue-600"></i>
+              <div>
+                <div class="font-semibold">Nsumbo António Ngombo</div>
+                <div class="text-muted text-xs">nsumbo@gmail.com</div>
+              </div>
             </div>
-          </div>
-          <div class="d-flex align-items-center gap-3 p-3 rounded bg-indigo-50 border border-indigo-200">
-            <i class="fas fa-users text-indigo-600"></i>
-            <div>
-              <div class="font-semibold">Clemente Manuel Dinis José</div>
-              <div class="text-muted text-xs">clemente@gmail.com</div>
+            <div class="d-flex align-items-center gap-3 p-3 rounded bg-indigo-50 border border-indigo-200">
+              <i class="fas fa-users text-indigo-600"></i>
+              <div>
+                <div class="font-semibold">Clemente Manuel Dinis José</div>
+                <div class="text-muted text-xs">clemente@gmail.com</div>
+              </div>
             </div>
+            <p class="text-muted text-sm mt-3">Senha padrão para ambas: <code class="text-danger">123456</code></p>
           </div>
-          <p class="text-muted text-sm mt-3">Senha padrão para ambas: <code class="text-danger">123456</code></p>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="card-header"><h3 class="card-title">Instruções</h3></div>
-        <div class="card-body">
-          <ul class="text-muted text-sm space-y-2 list-disc list-inside">
-            <li>Cada conta tem acesso total ao painel administrativo.</li>
-            <li>Os dados são armazenados localmente no navegador.</li>
-            <li>Exporte os relatórios em PDF/CSV para incluir no TFC.</li>
-            <li>Altere as senhas após o primeiro acesso.</li>
-          </ul>
+        <div class="card mt-4">
+          <div class="card-header"><h5 class="card-title mb-0" style="color:var(--dark)">Instruções</h5></div>
+          <div class="card-body">
+            <ul class="text-muted text-sm space-y-2 list-disc list-inside">
+              <li>Cada conta tem acesso total ao painel administrativo.</li>
+              <li>Os dados são armazenados localmente no navegador.</li>
+              <li>Exporte os relatórios em PDF/CSV para incluir no TFC.</li>
+              <li>Altere as senhas após o primeiro acesso.</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -123,35 +126,39 @@
   <script src="app.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
-      const user = getCurrentUser();
-      if (!user) return;
-      document.getElementById('sidebarUserName').textContent = user.name;
-      document.getElementById('sidebarUserEmail').textContent = user.email;
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase();
-    });
+      const user = getCurrentUser()
+      if (!user) { window.location.href = 'login.html'; return }
+      document.getElementById('sidebarUserName').textContent = user.name
+      document.getElementById('sidebarUserEmail').textContent = user.email
+      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
+
+      // Mobile menu
+      const menuToggle = document.getElementById('menuToggle')
+      const menuToggleTop = document.getElementById('menuToggleTop')
+      const sidebar = document.getElementById('sidebar')
+      const overlay = document.getElementById('overlay')
+      function toggleMenu() { sidebar.classList.toggle('open'); overlay.classList.toggle('open') }
+      menuToggle.addEventListener('click', toggleMenu)
+      menuToggleTop.addEventListener('click', toggleMenu)
+      overlay.addEventListener('click', function() { sidebar.classList.remove('open'); overlay.classList.remove('open') })
+    })
 
     document.getElementById('cadForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const name = document.getElementById('cadName').value.trim();
-      const email = document.getElementById('cadEmail').value.trim();
-      const password = document.getElementById('cadPassword').value;
-      const confirm = document.getElementById('cadConfirmPassword').value;
-      if (password !== confirm) {
-        showAlert('cadMsg', 'error', 'As senhas não coincidem.');
-        return;
-      }
-      if (password.length < 6) {
-        showAlert('cadMsg', 'error', 'A senha deve ter pelo menos 6 caracteres.');
-        return;
-      }
-      const user = registerUser({ name, email, password, role: 'admin' });
+      e.preventDefault()
+      const name = document.getElementById('cadName').value.trim()
+      const email = document.getElementById('cadEmail').value.trim()
+      const password = document.getElementById('cadPassword').value
+      const confirm = document.getElementById('cadConfirmPassword').value
+      if (password !== confirm) { showAlert('cadMsg', 'error', 'As senhas não coincidem.'); return }
+      if (password.length < 6) { showAlert('cadMsg', 'error', 'A senha deve ter pelo menos 6 caracteres.'); return }
+      const user = registerUser({ name, email, password, role: 'admin' })
       if (user) {
-        showAlert('cadMsg', 'success', 'Conta criada com sucesso!');
-        document.getElementById('cadForm').reset();
+        showAlert('cadMsg', 'success', 'Conta criada com sucesso!')
+        document.getElementById('cadForm').reset()
       } else {
-        showAlert('cadMsg', 'error', 'Este e-mail já está cadastrado.');
+        showAlert('cadMsg', 'error', 'Este e-mail já está cadastrado.')
       }
-    });
+    })
   </script>
 </body>
 </html>

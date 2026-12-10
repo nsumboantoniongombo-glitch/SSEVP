@@ -2,20 +2,54 @@
 <html lang="pt-AO">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SSEVP - Sincronização</title>
   <link rel="stylesheet" href="style.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    .modal-backdrop-custom {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1050;
+      display: none; backdrop-filter: blur(2px);
+    }
+    .modal-backdrop-custom.show { display: block; }
+    .modal-custom {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      width: 100%; max-width: 700px; max-height: 90vh; overflow-y: auto; z-index: 1060;
+      opacity: 0; visibility: hidden; transition: all 0.3s;
+    }
+    .modal-custom.show { opacity: 1; visibility: visible; }
+    .modal-header-custom {
+      padding: 1rem 1.5rem; border-bottom: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-body-custom { padding: 1.5rem; }
+    .modal-footer-custom {
+      padding: 1rem 1.5rem; border-top: 1px solid #e2e8f0;
+      background: #f8fafc; display: flex; justify-content: flex-end; gap: 0.75rem;
+    }
+    .close-btn { background: none; border: none; font-size: 1.5rem; color: #94a3b8; cursor: pointer; line-height: 1; }
+    .close-btn:hover { color: #1e293b; }
+    .import-export-card {
+      background: var(--info-light); border: 1px solid #bae6fd;
+      border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1rem;
+    }
+    .shared-data {
+      background: var(--gray-50); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 1rem;
+      font-family: monospace; font-size: 0.75rem; overflow-x: auto; max-height: 200px; overflow-y: auto;
+    }
+  </style>
 </head>
-<body class="app-layout">
-  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
+<body>
+  <button class="menu-toggle d-lg-none" id="menuToggle" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
   <div class="overlay" id="overlay"></div>
 
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>SSEVP</span>
+    <div class="sidebar-header">
+      <div class="sidebar-brand"><i class="fas fa-shield-halved"></i></div>
+      <span class="sidebar-brand-text">SSEVP</span>
     </div>
     <nav class="sidebar-nav">
       <button class="sidebar-item" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie"></i> Dashboard</button>
@@ -28,20 +62,21 @@
       <button class="sidebar-item" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus"></i> Cadastro de Contas</button>
     </nav>
     <div class="sidebar-footer">
-      <div class="sidebar-user">
-        <div class="sidebar-avatar" id="sidebarAvatar">U</div>
-        <div class="sidebar-user-info">
-          <div class="sidebar-user-name" id="sidebarUserName">Utilizador</div>
-          <div class="sidebar-user-email" id="sidebarUserEmail">email@exemplo.ao</div>
+      <div class="d-flex align-items-center gap-10 mb-3">
+        <div style="width:32px;height:32px;background:#334155;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-weight:600;font-size:0.875rem" id="sidebarAvatar">U</div>
+        <div>
+          <div class="sidebar-user-name" id="sidebarUserName" style="font-weight:600;color:#fff;font-size:0.875rem">Utilizador</div>
+          <div class="sidebar-user-email" id="sidebarUserEmail" style="font-size:0.75rem;color:#94a3b8">email@exemplo.ao</div>
         </div>
       </div>
-      <button class="sidebar-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+      <button class="sidebar-item" style="color:#ef4444" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
     </div>
   </aside>
 
-  <main class="app-main">
+  <div class="main-content">
     <nav class="navbar">
-      <div class="navbar-brand"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SSEVP</span></div>
+      <button class="menu-toggle d-lg-none" id="menuToggleTop" aria-label="Menu"><i class="fas fa-bars"></i></button>
+      <a class="navbar-brand" href="#"><div class="sidebar-brand" style="width:32px;height:32px"><i class="fas fa-shield-halved" style="color:#fff;font-size:16px"></i></div><span>SSEVP</span></a>
       <div class="navbar-actions"></div>
     </nav>
 
@@ -52,16 +87,16 @@
       </div>
     </div>
 
-    <div class="btn-group mb-4" role="group">
-      <button class="btn btn-primary" onclick="setSyncTab('partilhar')" id="syncTabPartilhar">Partilhar Dados</button>
-      <button class="btn btn-outline" onclick="setSyncTab('importar')" id="syncTabImportar">Importar Dados</button>
-      <button class="btn btn-outline" onclick="setSyncTab('recebidos')" id="syncTabRecebidos">Dados Recebidos</button>
+    <div class="btn-group mb-4 w-100" role="group">
+      <button class="btn btn-primary flex-1" onclick="setSyncTab('partilhar')" id="syncTabPartilhar">Partilhar Dados</button>
+      <button class="btn btn-outline flex-1" onclick="setSyncTab('importar')" id="syncTabImportar">Importar Dados</button>
+      <button class="btn btn-outline flex-1" onclick="setSyncTab('recebidos')" id="syncTabRecebidos">Dados Recebidos</button>
     </div>
 
     <!-- Partilhar -->
     <div id="syncPartilhar" class="card mb-4">
       <div class="card-body">
-        <h4 class="font-semibold mb-3">Selecionar período para partilha</h4>
+        <h4 class="font-semibold mb-3" style="color:var(--dark)">Selecionar período para partilha</h4>
         <div class="d-flex gap-2 mb-3" id="syncFilterBtns">
           <button class="btn btn-outline btn-sm" onclick="setSyncFilter('all')" id="sfAll">Todos</button>
           <button class="btn btn-outline btn-sm" onclick="setSyncFilter('day')" id="sfDay">Últimas 24h</button>
@@ -89,7 +124,7 @@
     <!-- Importar -->
     <div id="syncImportar" class="card mb-4" style="display:none;">
       <div class="card-body">
-        <h4 class="font-semibold mb-3">Importar dados do colega</h4>
+        <h4 class="font-semibold mb-3" style="color:var(--dark)">Importar dados do colega</h4>
         <p class="text-muted text-sm mb-3">Cole aqui o código JSON que o colega gerou na opção "Partilhar Dados".</p>
         <textarea class="form-control" id="importJson" rows="10" placeholder="Cole o JSON de partilha aqui..."></textarea>
         <div class="mt-3">
@@ -101,10 +136,8 @@
     <!-- Recebidos -->
     <div id="syncRecebidos" class="card mb-4" style="display:none;">
       <div class="card-body">
-        <h4 class="font-semibold mb-3">Pedidos de Importação</h4>
-        <div id="importsList">
-          <!-- Carregado via JS -->
-        </div>
+        <h4 class="font-semibold mb-3" style="color:var(--dark)">Pedidos de Importação</h4>
+        <div id="importsList"></div>
       </div>
     </div>
 
@@ -114,80 +147,87 @@
   <script src="app.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
-      const user = getCurrentUser();
-      if (!user) return;
-      document.getElementById('sidebarUserName').textContent = user.name;
-      document.getElementById('sidebarUserEmail').textContent = user.email;
-      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase();
-      setSyncTab('partilhar');
-    });
+      const user = getCurrentUser()
+      if (!user) { window.location.href = 'login.html'; return }
+      document.getElementById('sidebarUserName').textContent = user.name
+      document.getElementById('sidebarUserEmail').textContent = user.email
+      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase()
+      setSyncTab('partilhar')
 
-    let syncTab = 'partilhar';
-    let syncFilter = 'all';
+      // Mobile menu
+      const menuToggle = document.getElementById('menuToggle')
+      const menuToggleTop = document.getElementById('menuToggleTop')
+      const sidebar = document.getElementById('sidebar')
+      const overlay = document.getElementById('overlay')
+      function toggleMenu() { sidebar.classList.toggle('open'); overlay.classList.toggle('open') }
+      menuToggle.addEventListener('click', toggleMenu)
+      menuToggleTop.addEventListener('click', toggleMenu)
+      overlay.addEventListener('click', function() { sidebar.classList.remove('open'); overlay.classList.remove('open') })
+    })
+
+    let syncTab = 'partilhar'
+    let syncFilter = 'all'
 
     function setSyncTab(tab) {
-      syncTab = tab;
+      syncTab = tab
       ['partilhar','importar','recebidos'].forEach(t => {
-        const el = document.getElementById('syncTab' + t.charAt(0).toUpperCase() + t.slice(1));
-        const panel = document.getElementById('sync' + t.charAt(0).toUpperCase() + t.slice(1));
-        el.className = 'btn ' + (t === tab ? 'btn-primary' : 'btn-outline');
-        panel.style.display = t === tab ? 'block' : 'none';
-      });
-      if (tab === 'recebidos') loadImports();
+        const el = document.getElementById('syncTab' + t.charAt(0).toUpperCase() + t.slice(1))
+        const panel = document.getElementById('sync' + t.charAt(0).toUpperCase() + t.slice(1))
+        el.className = 'btn btn-outline flex-1 ' + (t === tab ? 'btn-primary' : 'btn-outline')
+        panel.style.display = t === tab ? 'block' : 'none'
+      })
+      if (tab === 'recebidos') loadImports()
     }
 
     function setSyncFilter(f) {
-      syncFilter = f;
+      syncFilter = f
       ['all','day','week','month'].forEach(x => {
-        document.getElementById('sf' + x.charAt(0).toUpperCase() + x.slice(1)).className = 'btn btn-outline btn-sm ' + (x === f ? 'btn-primary' : 'btn-outline');
-      });
-      document.getElementById('sfDateGroup').style.display = f !== 'all' ? 'block' : 'none';
+        document.getElementById('sf' + x.charAt(0).toUpperCase() + x.slice(1)).className = 'btn btn-outline btn-sm ' + (x === f ? 'btn-primary' : 'btn-outline')
+      })
+      document.getElementById('sfDateGroup').style.display = f !== 'all' ? 'block' : 'none'
     }
 
     function prepareShare() {
-      const user = getCurrentUser();
-      const filterValue = syncFilter !== 'all' ? document.getElementById('sfDateValue').value : undefined;
-      const data = createSyncExport(user.id, user.name, syncFilter, filterValue);
-      document.getElementById('shareJson').value = JSON.stringify(data, null, 2);
-      document.getElementById('shareResult').style.display = 'block';
-      showAlert('syncMsg', 'success', 'Dados preparados para partilha. Copie o JSON abaixo e envie ao colega.');
+      const user = getCurrentUser()
+      const filterValue = syncFilter !== 'all' ? document.getElementById('sfDateValue').value : undefined
+      const data = createSyncExport(user.id, user.name, syncFilter, filterValue)
+      document.getElementById('shareJson').value = JSON.stringify(data, null, 2)
+      document.getElementById('shareResult').style.display = 'block'
+      showAlert('syncMsg', 'success', 'Dados preparados para partilha. Copie o JSON abaixo e envie ao colega.')
     }
 
     function downloadShare() {
-      const json = document.getElementById('shareJson').value;
-      const blob = new Blob([json], {type:'application/json'});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'ssevp_partilha_' + new Date().toISOString().slice(0,10) + '.json';
-      a.click();
+      const json = document.getElementById('shareJson').value
+      const blob = new Blob([json], {type:'application/json'})
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'ssevp_partilha_' + new Date().toISOString().slice(0,10) + '.json'
+      a.click()
     }
 
     function submitImport() {
-      const user = getCurrentUser();
-      const json = document.getElementById('importJson').value;
+      const user = getCurrentUser()
+      const json = document.getElementById('importJson').value
       try {
-        const parsed = JSON.parse(json);
-        const targetAdmin = getOtherAdmins(user.id).find(a => a.id === parsed.exportedBy);
-        if (!targetAdmin) {
-          showAlert('syncMsg', 'error', 'Não foi possível identificar o utilizador origem.');
-          return;
-        }
-        createSyncImport(user.id, user.name, parsed.exportedBy, parsed.exportedByName, parsed.filter || 'todos', parsed);
-        document.getElementById('importJson').value = '';
-        showAlert('syncMsg', 'success', 'Pedido de importação enviado ao colega. Aguarde a aceitação.');
+        const parsed = JSON.parse(json)
+        const targetAdmin = getOtherAdmins(user.id).find(a => a.id === parsed.exportedBy)
+        if (!targetAdmin) { showAlert('syncMsg', 'error', 'Não foi possível identificar o utilizador origem.'); return }
+        createSyncImport(user.id, user.name, parsed.exportedBy, parsed.exportedByName, parsed.filter || 'todos', parsed)
+        document.getElementById('importJson').value = ''
+        showAlert('syncMsg', 'success', 'Pedido de importação enviado ao colega. Aguarde a aceitação.')
       } catch (e) {
-        showAlert('syncMsg', 'error', 'JSON inválido. Cole o código de partilha do colega.');
+        showAlert('syncMsg', 'error', 'JSON inválido. Cole o código de partilha do colega.')
       }
     }
 
     function loadImports() {
-      const user = getCurrentUser();
-      const list = document.getElementById('importsList');
-      const imports = getSyncImports().filter(i => i.importedBy === user.id || i.sourceUserId === user.id);
+      const user = getCurrentUser()
+      const list = document.getElementById('importsList')
+      const imports = getSyncImports().filter(i => i.importedBy === user.id || i.sourceUserId === user.id)
       if (imports.length === 0) {
-        list.innerHTML = '<div class="text-center py-4 text-muted">Nenhum pedido de importação encontrado.</div>';
-        return;
+        list.innerHTML = '<div class="text-center py-4 text-muted">Nenhum pedido de importação encontrado.</div>'
+        return
       }
       list.innerHTML = imports.map(item => `
         <div class="card mb-2">
@@ -212,27 +252,27 @@
             `}
           </div>
         </div>
-      `).join('');
+      `).join('')
     }
 
     function acceptImport(id) {
-      const item = getSyncImports().find(i => i.id === id);
-      if (!item) return;
-      updateSyncImportStatus(id, 'accepted');
-      mergeImportedData(item.data, getCurrentUser());
-      loadImports();
-      showAlert('syncMsg', 'success', 'Dados importados e mesclados com sucesso!');
+      const item = getSyncImports().find(i => i.id === id)
+      if (!item) return
+      updateSyncImportStatus(id, 'accepted')
+      mergeImportedData(item.data, getCurrentUser())
+      loadImports()
+      showAlert('syncMsg', 'success', 'Dados importados e mesclados com sucesso!')
     }
 
     function rejectImport(id) {
-      updateSyncImportStatus(id, 'rejected');
-      loadImports();
-      showAlert('syncMsg', 'success', 'Importação rejeitada.');
+      updateSyncImportStatus(id, 'rejected')
+      loadImports()
+      showAlert('syncMsg', 'success', 'Importação rejeitada.')
     }
 
     function deleteImportUI(id) {
-      deleteSyncImport(id);
-      loadImports();
+      deleteSyncImport(id)
+      loadImports()
     }
   </script>
 </body>
