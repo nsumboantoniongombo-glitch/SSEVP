@@ -1,13 +1,13 @@
 {
   "version": 2,
   "builds": [
-    { "src": "package.json", "use": "@vercel/next" }
+    { "src": "*.html", "use": "@vercel/static" }
   ],
   "routes": [
-    { "src": "/dashboard/:path*", "dest": "/dashboard" },
-    { "src": "/login", "dest": "/login" },
-    { "src": "/(.*)", "dest": "/" }
-  ],
-  "framework": "nextjs",
-  "regions": ["gru1"]
+    { "src": "/", "dest": "/login.html" },
+    { "src": "/login", "dest": "/login.html" },
+    { "src": "/dashboard", "dest": "/dashboard.html" },
+    { "src": "/(.*).html", "dest": "/$1.html" },
+    { "src": "/(.*)", "dest": "/login.html" }
+  ]
 }

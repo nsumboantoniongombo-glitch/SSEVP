@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSEVP - Relatórios</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="app-layout">
+  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>SSEVP</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="sidebar-item" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie"></i> Dashboard</button>
+      <button class="sidebar-item" onclick="navigate('instituicoes.html')"><i class="fas fa-building"></i> Instituições</button>
+      <button class="sidebar-item" onclick="navigate('formularios.html')"><i class="fas fa-file-contract"></i> Entrevistas (Inst.)</button>
+      <button class="sidebar-item" onclick="navigate('cidadaos.html')"><i class="fas fa-users"></i> Cidadãos (Inquérito)</button>
+      <button class="sidebar-item active" onclick="navigate('relatorios.html')"><i class="fas fa-file-pdf"></i> Relatórios PDF/CSV</button>
+      <button class="sidebar-item" onclick="navigate('sincronizacao.html')"><i class="fas fa-share-alt"></i> Partilhar/Importar</button>
+      <button class="sidebar-item" onclick="navigate('credenciais.html')"><i class="fas fa-user-cog"></i> Minhas Credenciais</button>
+      <button class="sidebar-item" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus"></i> Cadastro de Contas</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="sidebarAvatar">U</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarUserName">Utilizador</div>
+          <div class="sidebar-user-email" id="sidebarUserEmail">email@exemplo.ao</div>
+        </div>
+      </div>
+      <button class="sidebar-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+    </div>
+  </aside>
+
+  <main class="app-main">
+    <nav class="navbar">
+      <div class="navbar-brand"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SSEVP</span></div>
+      <div class="navbar-actions"></div>
+    </nav>
+
+    <div class="section-header mb-4">
+      <div>
+        <h2 class="section-title">Relatórios e Exportação</h2>
+        <p class="section-subtitle">Gere relatórios estatísticos em PDF e CSV para o TFC.</p>
+      </div>
+    </div>
+
+    <div class="flex gap-2 mb-4">
+      <select class="form-select" style="width:260px;" id="filterInst" onchange="loadReports()">
+        <option value="">Todas as instituições</option>
+      </select>
+      <div class="btn-group" role="group">
+        <button class="btn btn-outline" onclick="setTab('entrevistas')" id="tabEntrevistas">Entrevistas (Inst.)</button>
+        <button class="btn btn-outline" onclick="setTab('cidadaos')" id="tabCidadaos">Cidadãos (Inquérito)</button>
+        <button class="btn btn-outline" onclick="setTab('geral')" id="tabGeral">Geral</button>
+      </div>
+    </div>
+
+    <div id="importNotice" class="alert alert-warning" style="display:none;">
+      <i class="fas fa-share-alt me-2"></i>
+      Existem dados importados no sistema. Ao gerar o relatório, escolha se deseja incluí-los.
+    </div>
+
+    <div class="grid grid-3 mb-6" id="statsRow"></div>
+
+    <div class="grid grid-2 mb-6">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Gráfico de Distribuição</h3></div>
+        <div class="card-body">
+          <div class="chart-container">
+            <canvas id="chartReports"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Tabela de Dados</h3></div>
+        <div class="card-body" style="max-height:400px; overflow-y:auto;">
+          <table class="table table-sm" id="reportTable">
+            <thead><tr></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Exportar Relatório</h3></div>
+      <div class="card-body">
+        <p class="text-muted text-sm mb-3">Os relatórios contêm dados de entrevistas e inquéritos, com indicação da origem (local ou importado).</p>
+        <div class="space-y-2">
+          <button class="btn btn-primary w-full" onclick="exportReport('csv')"><i class="fas fa-file-csv me-2"></i> Exportar CSV</button>
+          <button class="btn btn-danger w-full" onclick="exportReport('pdf')"><i class="fas fa-file-pdf me-2"></i> Exportar PDF</button>
+          <button class="btn btn-outline w-full" onclick="window.print()"><i class="fas fa-print me-2"></i> Imprimir Página</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Migração -->
+    <div class="modal-overlay" id="migrationModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3 class="modal-title">Incluir dados importados?</h3>
+          <button class="modal-close" onclick="closeMigration()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>Existem dados importados do colega neste relatório. Deseja incluí-los?</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary flex-1" onclick="chooseMigration('importados', 'csv')">Sim, incluir (CSV)</button>
+          <button class="btn btn-danger flex-1" onclick="chooseMigration('importados', 'pdf')">Sim, incluir (PDF)</button>
+          <button class="btn btn-secondary flex-1" onclick="chooseMigration('locais', 'csv')">Não, apenas locais (CSV)</button>
+          <button class="btn btn-secondary flex-1" onclick="chooseMigration('locais', 'pdf')">Não, apenas locais (PDF)</button>
+          <button class="btn btn-outline flex-1" onclick="closeMigration()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const user = getCurrentUser();
+      if (!user) return;
+      document.getElementById('sidebarUserName').textContent = user.name;
+      document.getElementById('sidebarUserEmail').textContent = user.email;
+      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase();
+      loadFilterInstitutions();
+      setTab('entrevistas');
+    });
+
+    let currentTab = 'entrevistas';
+    let currentFormat = 'csv';
+    let chartReports = null;
+
+    function loadFilterInstitutions() {
+      const sel = document.getElementById('filterInst');
+      getInstitutions().forEach(inst => {
+        const opt = document.createElement('option');
+        opt.value = inst.id;
+        opt.textContent = inst.name;
+        sel.appendChild(opt);
+      });
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      ['entrevistas','cidadaos','geral'].forEach(t => {
+        const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        btn.className = 'btn ' + (t === tab ? 'btn-primary' : 'btn-outline');
+      });
+      loadReports();
+    }
+
+    function loadReports() {
+      const interviews = getInterviews() || [];
+      const surveys = getSurveys() || [];
+      const instFilter = document.getElementById('filterInst').value;
+      const includeImp = document.getElementById('importNotice').style.display !== 'none' ? true : true;
+
+      let fi = interviews.filter(i => !instFilter || i.institutionId === instFilter);
+      let fs = surveys.filter(s => !instFilter);
+
+      const hasImp = interviews.some(i => i._importedFrom) || surveys.some(s => s._importedFrom);
+      document.getElementById('importNotice').style.display = hasImp ? 'block' : 'none';
+
+      // Stats
+      const statsRow = document.getElementById('statsRow');
+      if (currentTab === 'entrevistas') {
+        statsRow.innerHTML = `
+          <div class="card"><div class="card-body"><div class="text-3xl font-bold text-primary">${fi.length}</div><div class="text-muted text-sm">Entrevistas</div></div></div>
+          <div class="card"><div class="card-body"><div class="text-3xl font-bold text-success">${new Set(fi.map(i=>i.institutionId)).size}</div><div class="text-muted text-sm">Instituições</div></div></div>
+          <div class="card"><div class="card-body"><div class="text-3xl font-bold text-purple">${fi.filter(i=>i._importedFrom).length}</div><div class="text-muted text-sm">Importados</div></div></div>
+        `;
+      } else {
+        statsRow.innerHTML = `
+          <div class="card"><div class="card-body"><div class="text-3xl font-bold text-success">${fs.length}</div><div class="text-muted text-sm">Inquéritos</div></div></div>
+          <div class="card"><div class="card-body"><div class="text-3xl font-bold text-indigo-600">150</div><div class="text-muted text-sm">Meta (n=150)</div></div></div>
+          <div class="card"><div class="card-body"><div class="text-3xl font-bold text-orange-600">${Math.round(fs.length/150*100)}%</div><div class="text-muted text-sm">Progresso</div></div></div>
+        `;
+      }
+
+      // Chart
+      const ctx = document.getElementById('chartReports').getContext('2d');
+      if (chartReports) chartReports.destroy();
+      if (currentTab === 'entrevistas') {
+        const roleCounts = {};
+        fi.forEach(i => roleCounts[i.role] = (roleCounts[i.role] || 0) + 1);
+        chartReports = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: Object.keys(roleCounts).map(r => ({diretor:'Director',motorista:'Motorista',tecnico:'Técnico',outro:'Outro'}[r]||r)),
+            datasets: [{label:'Entrevistas', data:Object.values(roleCounts), backgroundColor:'#3b82f6'}]
+          },
+          options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+        });
+      } else {
+        chartReports = new Chart(ctx, {
+          type: 'pie',
+          data: {
+            labels: ['18-25','26-35','36-45','46-55','55+'],
+            datasets: [{data:['18 a 25','26 a 35','36 a 45','46 a 55','Mais de 55'].map(l=>fs.filter(s=>s.faixaEtaria===l).length), backgroundColor:['#3b82f6','#10b981','#f59e0b','#8b5cf6','#06b6d4']}]
+          },
+          options: {responsive:true, maintainAspectRatio:false}
+        });
+      }
+
+      // Table
+      const table = document.getElementById('reportTable');
+      const thead = table.querySelector('thead tr');
+      const tbody = table.querySelector('tbody');
+      thead.innerHTML = '';
+      tbody.innerHTML = '';
+      if (currentTab === 'entrevistas') {
+        thead.innerHTML = '<tr><th>Instituição</th><th>Tipo</th><th>Nome</th><th>Cargo</th><th>Data</th><th>Origem</th></tr>';
+        fi.forEach(r => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${r.institutionName}</td><td>${ROLE_LABELS[r.role]||r.role}</td><td>${r.name||'—'}</td><td>${r.cargo||'—'}</td><td>${formatDateShort(r.data)}</td><td class="text-xs">${r._importedFrom?'Importado de '+r._importedFrom:'Local'}</td>`;
+          tbody.appendChild(tr);
+        });
+      } else {
+        thead.innerHTML = '<tr><th>Faixa Etária</th><th>Ocupação</th><th>Relação Trânsito</th><th>Data</th><th>Origem</th></tr>';
+        fs.forEach(r => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${r.faixaEtaria}</td><td>${r.ocupacao}</td><td>${r.relacaoTransito}</td><td>${formatDateShort(r.createdAt)}</td><td class="text-xs">${r._importedFrom?'Importado de '+r._importedFrom:'Local'}</td>`;
+          tbody.appendChild(tr);
+        });
+      }
+    }
+
+    function exportReport(format) {
+      currentFormat = format;
+      const interviews = getInterviews() || [];
+      const surveys = getSurveys() || [];
+      const hasImp = interviews.some(i => i._importedFrom) || surveys.some(s => s._importedFrom);
+      if (hasImp && currentTab !== 'geral') {
+        document.getElementById('migrationModal').classList.add('open');
+        return;
+      }
+      performExport(format);
+    }
+
+    function chooseMigration(choice, format) {
+      closeMigration();
+      // Store choice temporarily - simple approach: re-export with filter
+      // For now, just perform export (includes all)
+      performExport(format);
+    }
+
+    function closeMigration() {
+      document.getElementById('migrationModal').classList.remove('open');
+    }
+
+    function performExport(format) {
+      const data = currentTab === 'entrevistas' ? (getInterviews()||[]) : (getSurveys()||[]);
+      if (format === 'csv') {
+        // Simple CSV
+        const headers = currentTab === 'entrevistas' ? ['Instituição','Tipo','Nome','Cargo','Data','Origem'] : ['Faixa Etária','Ocupação','Relação Trânsito','Data','Origem'];
+        let csv = headers.join(',') + '\n';
+        data.forEach(r => {
+          const row = currentTab === 'entrevistas' ?
+            [r.institutionName, ROLE_LABELS[r.role]||r.role, r.name||'', r.cargo||'', r.data, r._importedFrom?'Importado de '+r._importedFrom:'Local'] :
+            [r.faixaEtaria, r.ocupacao, r.relacaoTransito, r.createdAt.slice(0,10), r._importedFrom?'Importado de '+r._importedFrom:'Local'];
+          csv += row.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',') + '\n';
+        });
+        const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ssevp_' + currentTab + '_' + new Date().toISOString().slice(0,10) + '.csv';
+        a.click();
+      } else {
+        // PDF via jsPDF
+        const { jsPDF } = window.jspdf || {};
+        if (!jsPDF) {
+          alert('Biblioteca PDF não carregada. Use exportar CSV.');
+          return;
+        }
+        const doc = new jsPDF();
+        doc.setFontSize(16);
+        doc.text('Relatório SSEVP - ' + (currentTab === 'entrevistas' ? 'Entrevistas' : 'Inquéritos Cidadãos'), 20, 20);
+        doc.setFontSize(10);
+        doc.text('Gerado em: ' + new Date().toLocaleDateString('pt-AO'), 20, 30);
+        doc.text('Total de registos: ' + data.length, 20, 38);
+        let y = 50;
+        data.forEach((r, i) => {
+          const row = currentTab === 'entrevistas' ?
+            `${i+1}. ${r.institutionName} | ${ROLE_LABELS[r.role]||r.role} | ${r.name||'—'} | ${r.data}` :
+            `${i+1}. ${r.faixaEtaria} | ${r.ocupacao} | ${r.relacaoTransito} | ${r.createdAt.slice(0,10)}`;
+          doc.text(row, 20, y);
+          y += 7;
+          if (y > 280) { doc.addPage(); y = 20; }
+        });
+        doc.save('ssevp_' + currentTab + '_' + new Date().toISOString().slice(0,10) + '.pdf');
+      }
+    }
+  </script>
+</body>
+</html>

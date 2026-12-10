@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSEVP - Sincronização</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="app-layout">
+  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>SSEVP</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="sidebar-item" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie"></i> Dashboard</button>
+      <button class="sidebar-item" onclick="navigate('instituicoes.html')"><i class="fas fa-building"></i> Instituições</button>
+      <button class="sidebar-item" onclick="navigate('formularios.html')"><i class="fas fa-file-contract"></i> Entrevistas (Inst.)</button>
+      <button class="sidebar-item" onclick="navigate('cidadaos.html')"><i class="fas fa-users"></i> Cidadãos (Inquérito)</button>
+      <button class="sidebar-item" onclick="navigate('relatorios.html')"><i class="fas fa-file-pdf"></i> Relatórios PDF/CSV</button>
+      <button class="sidebar-item active" onclick="navigate('sincronizacao.html')"><i class="fas fa-share-alt"></i> Partilhar/Importar</button>
+      <button class="sidebar-item" onclick="navigate('credenciais.html')"><i class="fas fa-user-cog"></i> Minhas Credenciais</button>
+      <button class="sidebar-item" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus"></i> Cadastro de Contas</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="sidebarAvatar">U</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarUserName">Utilizador</div>
+          <div class="sidebar-user-email" id="sidebarUserEmail">email@exemplo.ao</div>
+        </div>
+      </div>
+      <button class="sidebar-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+    </div>
+  </aside>
+
+  <main class="app-main">
+    <nav class="navbar">
+      <div class="navbar-brand"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SSEVP</span></div>
+      <div class="navbar-actions"></div>
+    </nav>
+
+    <div class="section-header mb-4">
+      <div>
+        <h2 class="section-title">Sincronização de Dados</h2>
+        <p class="section-subtitle">Partilhe e receba dados de entrevistas e inquéritos entre si e o colega administrador.</p>
+      </div>
+    </div>
+
+    <div class="btn-group mb-4" role="group">
+      <button class="btn btn-primary" onclick="setSyncTab('partilhar')" id="syncTabPartilhar">Partilhar Dados</button>
+      <button class="btn btn-outline" onclick="setSyncTab('importar')" id="syncTabImportar">Importar Dados</button>
+      <button class="btn btn-outline" onclick="setSyncTab('recebidos')" id="syncTabRecebidos">Dados Recebidos</button>
+    </div>
+
+    <!-- Partilhar -->
+    <div id="syncPartilhar" class="card mb-4">
+      <div class="card-body">
+        <h4 class="font-semibold mb-3">Selecionar período para partilha</h4>
+        <div class="d-flex gap-2 mb-3" id="syncFilterBtns">
+          <button class="btn btn-outline btn-sm" onclick="setSyncFilter('all')" id="sfAll">Todos</button>
+          <button class="btn btn-outline btn-sm" onclick="setSyncFilter('day')" id="sfDay">Últimas 24h</button>
+          <button class="btn btn-outline btn-sm" onclick="setSyncFilter('week')" id="sfWeek">Última semana</button>
+          <button class="btn btn-outline btn-sm" onclick="setSyncFilter('month')" id="sfMonth">Último mês</button>
+        </div>
+        <div class="mb-3" id="sfDateGroup" style="display:none;">
+          <label class="form-label">Data específica (opcional)</label>
+          <input type="datetime-local" class="form-control" id="sfDateValue">
+        </div>
+        <button class="btn btn-primary" onclick="prepareShare()"><i class="fas fa-share-alt me-2"></i> Preparar Partilha</button>
+        <div id="shareResult" class="mt-3" style="display:none;">
+          <div class="import-export-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <small class="text-muted font-semibold uppercase">Código de Partilha (JSON)</small>
+              <button class="btn btn-outline btn-sm" onclick="downloadShare()"><i class="fas fa-download me-1"></i> Baixar ficheiro</button>
+            </div>
+            <textarea class="form-control" id="shareJson" rows="8" readonly></textarea>
+          </div>
+          <p class="text-muted text-sm mt-2">Copie este código e envie ao colega (WhatsApp, e-mail, etc.).</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Importar -->
+    <div id="syncImportar" class="card mb-4" style="display:none;">
+      <div class="card-body">
+        <h4 class="font-semibold mb-3">Importar dados do colega</h4>
+        <p class="text-muted text-sm mb-3">Cole aqui o código JSON que o colega gerou na opção "Partilhar Dados".</p>
+        <textarea class="form-control" id="importJson" rows="10" placeholder="Cole o JSON de partilha aqui..."></textarea>
+        <div class="mt-3">
+          <button class="btn btn-success" onclick="submitImport()"><i class="fas fa-redo me-2"></i> Enviar Pedido de Importação</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recebidos -->
+    <div id="syncRecebidos" class="card mb-4" style="display:none;">
+      <div class="card-body">
+        <h4 class="font-semibold mb-3">Pedidos de Importação</h4>
+        <div id="importsList">
+          <!-- Carregado via JS -->
+        </div>
+      </div>
+    </div>
+
+    <div id="syncMsg" class="alert mt-3" style="display:none;"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const user = getCurrentUser();
+      if (!user) return;
+      document.getElementById('sidebarUserName').textContent = user.name;
+      document.getElementById('sidebarUserEmail').textContent = user.email;
+      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase();
+      setSyncTab('partilhar');
+    });
+
+    let syncTab = 'partilhar';
+    let syncFilter = 'all';
+
+    function setSyncTab(tab) {
+      syncTab = tab;
+      ['partilhar','importar','recebidos'].forEach(t => {
+        const el = document.getElementById('syncTab' + t.charAt(0).toUpperCase() + t.slice(1));
+        const panel = document.getElementById('sync' + t.charAt(0).toUpperCase() + t.slice(1));
+        el.className = 'btn ' + (t === tab ? 'btn-primary' : 'btn-outline');
+        panel.style.display = t === tab ? 'block' : 'none';
+      });
+      if (tab === 'recebidos') loadImports();
+    }
+
+    function setSyncFilter(f) {
+      syncFilter = f;
+      ['all','day','week','month'].forEach(x => {
+        document.getElementById('sf' + x.charAt(0).toUpperCase() + x.slice(1)).className = 'btn btn-outline btn-sm ' + (x === f ? 'btn-primary' : 'btn-outline');
+      });
+      document.getElementById('sfDateGroup').style.display = f !== 'all' ? 'block' : 'none';
+    }
+
+    function prepareShare() {
+      const user = getCurrentUser();
+      const filterValue = syncFilter !== 'all' ? document.getElementById('sfDateValue').value : undefined;
+      const data = createSyncExport(user.id, user.name, syncFilter, filterValue);
+      document.getElementById('shareJson').value = JSON.stringify(data, null, 2);
+      document.getElementById('shareResult').style.display = 'block';
+      showAlert('syncMsg', 'success', 'Dados preparados para partilha. Copie o JSON abaixo e envie ao colega.');
+    }
+
+    function downloadShare() {
+      const json = document.getElementById('shareJson').value;
+      const blob = new Blob([json], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ssevp_partilha_' + new Date().toISOString().slice(0,10) + '.json';
+      a.click();
+    }
+
+    function submitImport() {
+      const user = getCurrentUser();
+      const json = document.getElementById('importJson').value;
+      try {
+        const parsed = JSON.parse(json);
+        const targetAdmin = getOtherAdmins(user.id).find(a => a.id === parsed.exportedBy);
+        if (!targetAdmin) {
+          showAlert('syncMsg', 'error', 'Não foi possível identificar o utilizador origem.');
+          return;
+        }
+        createSyncImport(user.id, user.name, parsed.exportedBy, parsed.exportedByName, parsed.filter || 'todos', parsed);
+        document.getElementById('importJson').value = '';
+        showAlert('syncMsg', 'success', 'Pedido de importação enviado ao colega. Aguarde a aceitação.');
+      } catch (e) {
+        showAlert('syncMsg', 'error', 'JSON inválido. Cole o código de partilha do colega.');
+      }
+    }
+
+    function loadImports() {
+      const user = getCurrentUser();
+      const list = document.getElementById('importsList');
+      const imports = getSyncImports().filter(i => i.importedBy === user.id || i.sourceUserId === user.id);
+      if (imports.length === 0) {
+        list.innerHTML = '<div class="text-center py-4 text-muted">Nenhum pedido de importação encontrado.</div>';
+        return;
+      }
+      list.innerHTML = imports.map(item => `
+        <div class="card mb-2">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <span class="badge badge-blue">De: ${item.sourceUserName}</span>
+                <span class="badge badge-${item.status==='pending'?'warning':item.status==='accepted'?'success':'danger'} ms-2">
+                  ${item.status==='pending'?'Pendente':item.status==='accepted'?'Aceite':'Rejeitado'}
+                </span>
+              </div>
+            </div>
+            <p class="text-muted text-sm mb-2">Período: ${item.filter} ${item.data.filterValue?'• '+item.data.filterValue:''}</p>
+            <p class="text-muted text-xs mb-2">${item.interviewsCount} entrevista(s) • ${item.surveysCount} inquérito(s) • Enviado em ${formatDateShort(item.importedAt)}</p>
+            ${item.status === 'pending' ? `
+              <div class="d-flex gap-2">
+                <button class="btn btn-success btn-sm" onclick="acceptImport('${item.id}')"><i class="fas fa-check me-1"></i>Aceitar e Mesclar</button>
+                <button class="btn btn-outline btn-sm" onclick="rejectImport('${item.id}')"><i class="fas fa-times me-1"></i>Rejeitar</button>
+              </div>
+            ` : `
+              <button class="btn btn-outline btn-sm" onclick="deleteImportUI('${item.id}')">Remover registo</button>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function acceptImport(id) {
+      const item = getSyncImports().find(i => i.id === id);
+      if (!item) return;
+      updateSyncImportStatus(id, 'accepted');
+      mergeImportedData(item.data, getCurrentUser());
+      loadImports();
+      showAlert('syncMsg', 'success', 'Dados importados e mesclados com sucesso!');
+    }
+
+    function rejectImport(id) {
+      updateSyncImportStatus(id, 'rejected');
+      loadImports();
+      showAlert('syncMsg', 'success', 'Importação rejeitada.');
+    }
+
+    function deleteImportUI(id) {
+      deleteSyncImport(id);
+      loadImports();
+    }
+  </script>
+</body>
+</html>

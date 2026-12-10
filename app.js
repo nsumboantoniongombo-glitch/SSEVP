@@ -1,0 +1,482 @@
+// ============================================================================
+// SSEVP - Sistema de Sinalização de Emergência para Viaturas com Privilégio
+// Lógica da aplicação - TFC Universidade Kimpa Vita
+// ============================================================================
+
+// Chaves do localStorage
+const KEYS = {
+  users: 'ssevp_users',
+  session: 'ssevp_session',
+  institutions: 'ssevp_instituicoes',
+  interviews: 'ssevp_entrevistas',
+  surveys: 'ssevp_cidadaos',
+  syncExports: 'ssevp_sync_exports',
+  syncImports: 'ssevp_sync_imports'
+};
+
+// Utilitários de storage
+function getData(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setData(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ============================================================================
+// AUTENTICAÇÃO
+// ============================================================================
+
+function getCurrentUser() {
+  try {
+    const raw = localStorage.getItem(KEYS.session);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setCurrentUser(user) {
+  localStorage.setItem(KEYS.session, JSON.stringify(user));
+}
+
+function clearCurrentUser() {
+  localStorage.removeItem(KEYS.session);
+}
+
+function getUsers() {
+  return getData(KEYS.users) || [];
+}
+
+function saveUsers(users) {
+  setData(KEYS.users, users);
+}
+
+function authenticate(email, password) {
+  const users = getUsers();
+  return users.find(u => u.email === email && u.password === password) || null;
+}
+
+function registerUser(userData) {
+  const users = getUsers();
+  if (users.find(u => u.email === userData.email)) return null;
+  const newUser = {
+    ...userData,
+    id: generateId(),
+    deviceId: generateId(),
+    createdAt: new Date().toISOString()
+  };
+  saveUsers([...users, newUser]);
+  return newUser;
+}
+
+function updateUserCredentials(userId, updates) {
+  const users = getUsers();
+  const idx = users.findIndex(u => u.id === userId);
+  if (idx === -1) return null;
+  users[idx] = { ...users[idx], ...updates };
+  saveUsers(users);
+  return users[idx];
+}
+
+function seedDefaultUsers() {
+  const existing = getUsers();
+  if (existing.length > 0) return existing;
+  const defaults = [
+    {
+      id: generateId(),
+      name: 'Nsumbo António Ngombo',
+      email: 'nsumbo@kimpa vita.ao',
+      password: 'ssevp2026',
+      role: 'admin',
+      deviceId: generateId(),
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: generateId(),
+      name: 'Clemente Manuel Dinis José',
+      email: 'clemente@kimpa vita.ao',
+      password: 'ssevp2026',
+      role: 'admin',
+      deviceId: generateId(),
+      createdAt: new Date().toISOString()
+    }
+  ];
+  saveUsers(defaults);
+  return defaults;
+}
+
+function getOtherAdmins(currentUserId) {
+  return getUsers().filter(u => u.id !== currentUserId);
+}
+
+function generateId() {
+  return 'ssevp_' + Math.random().toString(36).substr(2, 11) + Date.now().toString(36);
+}
+
+// ============================================================================
+// DADOS - INSTITUIÇÕES
+// ============================================================================
+
+const INSTITUTION_TYPES = {
+  hospital: 'Hospital',
+  bombeiros: 'Bombeiros',
+  policia: 'Polícia Nacional',
+  viacao_transito: 'Viação e Trânsito'
+};
+
+function getInstitutions() {
+  return getData(KEYS.institutions) || [];
+}
+
+function saveInstitutions(list) {
+  setData(KEYS.institutions, list);
+}
+
+function addInstitution(inst) {
+  const list = getInstitutions();
+  const newInst = { ...inst, id: generateId(), createdAt: new Date().toISOString() };
+  saveInstitutions([...list, newInst]);
+  return newInst;
+}
+
+function updateInstitution(id, data) {
+  const list = getInstitutions();
+  const idx = list.findIndex(i => i.id === id);
+  if (idx === -1) return;
+  list[idx] = { ...list[idx], ...data };
+  saveInstitutions(list);
+}
+
+function deleteInstitution(id) {
+  let list = getInstitutions().filter(i => i.id !== id);
+  saveInstitutions(list);
+  const interviews = getInterviews().filter(i => i.institutionId !== id);
+  saveInterviews(interviews);
+}
+
+function seedInstitutions() {
+  const existing = getInstitutions();
+  if (existing.length > 0) return existing;
+  const defaults = [
+    { name: 'Hospital Geral do Uíge', type: 'hospital', address: 'Uíge, Angola', contact: '' },
+    { name: 'Comando de Protecção Civil e Bombeiros do Uíge', type: 'bombeiros', address: 'Uíge, Angola', contact: '' },
+    { name: 'Comando Provincial da Polícia Nacional no Uíge', type: 'policia', address: 'Uíge, Angola', contact: '' },
+    { name: 'Direcção Provincial do Serviço de Viação e Trânsito do Uíge', type: 'viacao_transito', address: 'Uíge, Angola', contact: '' }
+  ];
+  return defaults.map(addInstitution);
+}
+
+// ============================================================================
+// DADOS - ENTREVISTAS
+// ============================================================================
+
+const ROLE_LABELS = {
+  diretor: 'Director / Comandante / Responsável Institucional',
+  motorista: 'Motorista de Viatura Prioritária',
+  tecnico: 'Responsável Técnico',
+  outro: 'Outro Responsável'
+};
+
+function getInterviews() {
+  return getData(KEYS.interviews) || [];
+}
+
+function saveInterviews(list) {
+  setData(KEYS.interviews, list);
+}
+
+function addInterview(interview) {
+  const list = getInterviews();
+  const newInt = {
+    ...interview,
+    id: generateId(),
+    createdAt: new Date().toISOString()
+  };
+  saveInterviews([...list, newInt]);
+  return newInt;
+}
+
+function deleteInterview(id) {
+  const list = getInterviews().filter(i => i.id !== id);
+  saveInterviews(list);
+}
+
+// ============================================================================
+// DADOS - INQUÉRITOS CIDADÃOS
+// ============================================================================
+
+function getSurveys() {
+  return getData(KEYS.surveys) || [];
+}
+
+function saveSurveys(list) {
+  setData(KEYS.surveys, list);
+}
+
+function addSurvey(survey) {
+  const list = getSurveys();
+  const newS = {
+    ...survey,
+    id: generateId(),
+    createdAt: new Date().toISOString()
+  };
+  saveSurveys([...list, newS]);
+  return newS;
+}
+
+function deleteSurvey(id) {
+  const list = getSurveys().filter(s => s.id !== id);
+  saveSurveys(list);
+}
+
+// ============================================================================
+// SINCRONIZAÇÃO ENTRE USUÁRIOS
+// ============================================================================
+
+function getSyncExports() {
+  return getData(KEYS.syncExports) || [];
+}
+
+function saveSyncExports(list) {
+  setData(KEYS.syncExports, list);
+}
+
+function createSyncExport(exportedBy, exportedByName, filter, filterValue) {
+  const interviews = getInterviews();
+  const surveys = getSurveys();
+
+  let filteredInterviews = interviews;
+  let filteredSurveys = surveys;
+
+  if (filter !== 'all' && filterValue) {
+    const now = new Date();
+    const start = new Date();
+    if (filter === 'day') start.setDate(now.getDate() - 1);
+    else if (filter === 'week') start.setDate(now.getDate() - 7);
+    else if (filter === 'month') start.setMonth(now.getMonth() - 1);
+
+    filteredInterviews = interviews.filter(i => new Date(i.createdAt) >= start);
+    filteredSurveys = surveys.filter(s => new Date(s.createdAt) >= start);
+  }
+
+  const exportData = {
+    exportedBy,
+    exportedByName,
+    exportedAt: new Date().toISOString(),
+    filter,
+    filterValue,
+    interviews: filteredInterviews,
+    surveys: filteredSurveys
+  };
+
+  const list = getSyncExports();
+  saveSyncExports([...list, exportData]);
+  return exportData;
+}
+
+function deleteSyncExport(index) {
+  const list = getSyncExports();
+  list.splice(index, 1);
+  saveSyncExports(list);
+}
+
+function getSyncImports() {
+  return getData(KEYS.syncImports) || [];
+}
+
+function saveSyncImports(list) {
+  setData(KEYS.syncImports, list);
+}
+
+function createSyncImport(importedBy, importedByName, sourceUserId, sourceUserName, filter, data) {
+  const item = {
+    id: generateId(),
+    importedBy,
+    importedByName,
+    importedAt: new Date().toISOString(),
+    sourceUserId,
+    sourceUserName,
+    filter,
+    interviewsCount: data.interviews.length,
+    surveysCount: data.surveys.length,
+    status: 'pending',
+    data
+  };
+  const list = getSyncImports();
+  saveSyncImports([...list, item]);
+  return item;
+}
+
+function updateSyncImportStatus(id, status) {
+  const list = getSyncImports();
+  const idx = list.findIndex(i => i.id === id);
+  if (idx === -1) return;
+  list[idx] = { ...list[idx], status };
+  saveSyncImports(list);
+}
+
+function deleteSyncImport(id) {
+  const list = getSyncImports().filter(i => i.id !== id);
+  saveSyncImports(list);
+}
+
+function mergeImportedData(data, currentUser) {
+  const interviews = getInterviews();
+  const newInterviews = data.interviews.map(i => ({
+    ...i,
+    id: generateId(),
+    userId: currentUser.id,
+    userName: currentUser.name,
+    _importedFrom: i.userName,
+    _importedAt: new Date().toISOString()
+  }));
+  saveInterviews([...interviews, ...newInterviews]);
+
+  const surveys = getSurveys();
+  const newSurveys = data.surveys.map(s => ({
+    ...s,
+    id: generateId(),
+    userId: currentUser.id,
+    userName: currentUser.name,
+    _importedFrom: s.userName,
+    _importedAt: new Date().toISOString()
+  }));
+  saveSurveys([...surveys, ...newSurveys]);
+}
+
+// ============================================================================
+// NAVEGAÇÃO E UTILITÁRIOS
+// ============================================================================
+
+function navigate(page) {
+  window.location.href = page;
+}
+
+function logout() {
+  clearCurrentUser();
+  window.location.href = 'login.html';
+}
+
+function requireAuth() {
+  const user = getCurrentUser();
+  if (!user) {
+    window.location.href = 'login.html';
+    return false;
+  }
+  return true;
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString('pt-AO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function formatDateShort(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('pt-AO', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+}
+
+function showAlert(containerId, type, message) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.className = `alert alert-${type}`;
+  container.textContent = message;
+  container.style.display = 'block';
+  setTimeout(() => { container.style.display = 'none'; }, 5000);
+}
+
+// Inicializar dados padrão ao carregar
+seedDefaultUsers();
+seedInstitutions();
+
+// ============================================================================
+// LOGIN FORM HANDLER
+// ============================================================================
+
+document.addEventListener('DOMContentLoaded', function() {
+  const loginForm = document.getElementById('loginForm');
+  if (loginForm) {
+    loginForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const user = authenticate(email, password);
+      if (user) {
+        setCurrentUser(user);
+        window.location.href = 'dashboard.html';
+      } else {
+        showAlert('loginError', 'error', 'E-mail ou senha inválidos.');
+      }
+    });
+  }
+});
+
+// Exportar funções para uso global
+window.ssevp = {
+  getCurrentUser, setCurrentUser, clearCurrentUser,
+  getUsers, saveUsers, authenticate, registerUser,
+  updateUserCredentials, getOtherAdmins,
+  getInstitutions, saveInstitutions, addInstitution, updateInstitution,
+  deleteInstitution, seedInstitutions, INSTITUTION_TYPES,
+  getInterviews, saveInterviews, addInterview, deleteInterview,
+  getSurveys, saveSurveys, addSurvey, deleteSurvey,
+  createSyncExport, deleteSyncExport, getSyncExports,
+  createSyncImport, updateSyncImportStatus, deleteSyncImport, getSyncImports,
+  mergeImportedData, generateId, requireAuth, logout, navigate,
+  formatDate, formatDateShort, showAlert, ROLE_LABELS
+};
+
+// Aliases globais para uso direto no HTML
+window.navigate = navigate;
+window.logout = logout;
+window.requireAuth = requireAuth;
+window.getCurrentUser = getCurrentUser;
+window.getInstitutions = getInstitutions;
+window.getInterviews = getInterviews;
+window.getSurveys = getSurveys;
+window.getUsers = getUsers;
+window.getOtherAdmins = getOtherAdmins;
+window.addInterview = addInterview;
+window.addSurvey = addSurvey;
+window.addInstitution = addInstitution;
+window.updateInstitution = updateInstitution;
+window.deleteInstitution = deleteInstitution;
+window.deleteInterview = deleteInterview;
+window.deleteSurvey = deleteSurvey;
+window.createSyncExport = createSyncExport;
+window.deleteSyncExport = deleteSyncExport;
+window.getSyncExports = getSyncExports;
+window.createSyncImport = createSyncImport;
+window.updateSyncImportStatus = updateSyncImportStatus;
+window.deleteSyncImport = deleteSyncImport;
+window.getSyncImports = getSyncImports;
+window.mergeImportedData = mergeImportedData;
+window.formatDate = formatDate;
+window.formatDateShort = formatDateShort;
+window.showAlert = showAlert;
+window.ROLE_LABELS = ROLE_LABELS;
+window.INSTITUTION_TYPES = INSTITUTION_TYPES;
+window.setCurrentUser = setCurrentUser;
+window.updateUserCredentials = updateUserCredentials;
+window.registerUser = registerUser;

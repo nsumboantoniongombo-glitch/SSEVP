@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSEVP - Inquérito Cidadãos</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="app-layout">
+  <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu"><i class="fas fa-bars"></i></button>
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>SSEVP</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="sidebar-item" onclick="navigate('dashboard.html')"><i class="fas fa-chart-pie"></i> Dashboard</button>
+      <button class="sidebar-item" onclick="navigate('instituicoes.html')"><i class="fas fa-building"></i> Instituições</button>
+      <button class="sidebar-item" onclick="navigate('formularios.html')"><i class="fas fa-file-contract"></i> Entrevistas (Inst.)</button>
+      <button class="sidebar-item active" onclick="navigate('cidadaos.html')"><i class="fas fa-users"></i> Cidadãos (Inquérito)</button>
+      <button class="sidebar-item" onclick="navigate('relatorios.html')"><i class="fas fa-file-pdf"></i> Relatórios PDF/CSV</button>
+      <button class="sidebar-item" onclick="navigate('sincronizacao.html')"><i class="fas fa-share-alt"></i> Partilhar/Importar</button>
+      <button class="sidebar-item" onclick="navigate('credenciais.html')"><i class="fas fa-user-cog"></i> Minhas Credenciais</button>
+      <button class="sidebar-item" onclick="navigate('cadastro.html')"><i class="fas fa-user-plus"></i> Cadastro de Contas</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="sidebarAvatar">U</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarUserName">Utilizador</div>
+          <div class="sidebar-user-email" id="sidebarUserEmail">email@exemplo.ao</div>
+        </div>
+      </div>
+      <button class="sidebar-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Sair</button>
+    </div>
+  </aside>
+
+  <main class="app-main">
+    <nav class="navbar">
+      <div class="navbar-brand"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SSEVP</span></div>
+      <div class="navbar-actions">
+        <button class="navbar-btn" onclick="openSurveyModal()"><i class="fas fa-plus"></i> Novo Inquérito</button>
+      </div>
+    </nav>
+
+    <div class="section-header mb-4">
+      <div>
+        <h2 class="section-title">Inquérito aos Cidadãos (C5)</h2>
+        <p class="section-subtitle">Questionário anónimo para maiores de 18 anos - fins académicos.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-3 mb-6">
+      <div class="card">
+        <div class="card-body">
+          <h3 class="text-green-600 font-semibold" id="statSurveys">0</h3>
+          <p class="text-muted text-sm">Inquéritos recolhidos</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <h3 class="text-indigo-600 font-semibold" id="statMeta">150</h3>
+          <p class="text-muted text-sm">Meta proposto (n=150)</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <h3 class="text-orange-600 font-semibold" id="statProgresso">0%</h3>
+          <p class="text-muted text-sm">Progresso da amostragem</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-6">
+      <div class="card-body">
+        <h4 class="font-semibold mb-3">Instruções</h4>
+        <div class="alert alert-info">
+          <i class="fas fa-info-circle me-2"></i>
+          O questionário é anónimo, voluntário e destinado exclusivamente a maiores de 18 anos. Não existem respostas certas ou erradas. Ao responder, aceita participar.
+        </div>
+        <p class="text-muted text-sm mt-2">Todas as 24 questões do dossiê SSEVP (C5) estão incluídas.</p>
+      </div>
+    </div>
+
+    <div id="surveysGrid" class="grid grid-3">
+      <!-- Inquéritos carregados via JS -->
+    </div>
+
+    <!-- Modal Novo Inquérito -->
+    <div class="modal-overlay" id="surveyModal">
+      <div class="modal" style="max-width: 600px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-header">
+          <h3 class="modal-title">Inquérito aos Cidadãos (C5)</h3>
+          <button class="modal-close" onclick="closeSurveyModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="surveyForm">
+            <div class="form-group mb-3">
+              <label class="form-label">1. Faixa etária:</label>
+              <select class="form-select" id="s_q1" required>
+                <option value="">Selecione...</option>
+                <option>18 a 25</option><option>26 a 35</option><option>36 a 45</option><option>46 a 55</option><option>Mais de 55</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">2. Ocupação principal:</label>
+              <select class="form-select" id="s_q2" required>
+                <option value="">Selecione...</option>
+                <option>Estudante</option><option>Funcionário público</option><option>Trabalhador do sector privado</option><option>Comerciante</option><option>Taxista ou mototaxista</option><option>Outra</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">3. Relação com o trânsito:</label>
+              <select class="form-select" id="s_q3" required>
+                <option value="">Selecione...</option>
+                <option>Condutor de automóvel</option><option>Mototaxista</option><option>Passageiro</option><option>Peão</option><option>Ciclista</option><option>Outra</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">4. Com que frequência encontra viaturas prioritárias em emergência?</label>
+              <select class="form-select" id="s_q4" required>
+                <option value="">Selecione...</option>
+                <option>Muito frequentemente</option><option>Frequentemente</option><option>Às vezes</option><option>Raramente</option><option>Nunca</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">5. Já presenciou dificuldades de viatura prioritária no trânsito?</label>
+              <select class="form-select" id="s_q5" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Não tenho a certeza</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">6. Principais dificuldades (seleccione mais de uma):</label>
+              <div class="choice-group" id="s_q6_group">
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Congestionamento')">Congestionamento</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Falta de atenção dos condutores')">Falta de atenção</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Cruzamentos e rotundas congestionados')">Cruzamentos/rotundas</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Condutores que não cedem passagem')">Não cedem passagem</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Falta de sinalização adequada')">Falta de sinalização</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Ruas estreitas ou obstruídas')">Ruas estreitas</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q6', 'Outras')">Outras</button>
+              </div>
+              <input type="hidden" id="s_q6">
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">7. Quando ouve sirene, consegue identificar de onde vem?</label>
+              <select class="form-select" id="s_q7" required>
+                <option value="">Selecione...</option>
+                <option>Sempre</option><option>Na maioria das vezes</option><option>Algumas vezes</option><option>Raramente</option><option>Nunca</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">8. Quando ouve sirene, o que costuma fazer?</label>
+              <select class="form-select" id="s_q8" required>
+                <option value="">Selecione...</option>
+                <option>Procuro a viatura e dou-lhe passagem</option><option>Paro onde estou</option><option>Continuo o meu caminho</option><option>Depende da situação e do trânsito</option><option>Outra</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">9. Os automobilistas reagem adequadamente?</label>
+              <select class="form-select" id="s_q9" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Às vezes</option><option>Não sei</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">10. Já teve dificuldades em dar passagem?</label>
+              <select class="form-select" id="s_q10" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option>
+              </select>
+            </div>
+            <div class="form-group mb-3" id="s_q10d_group" style="display:none;">
+              <label class="form-label">10d. Qual foi a principal dificuldade?</label>
+              <input type="text" class="form-control" id="s_q10d" placeholder="Descreva a dificuldade">
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">11. A sinalização rodoviária facilita circulação de viaturas prioritárias?</label>
+              <select class="form-select" id="s_q11" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Parcialmente</option><option>Não sei</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">12. Os condutores precisam de mais informação/sensibilização?</label>
+              <select class="form-select" id="s_q12" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Não tenho a certeza</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">13. Locais para melhorar sinalização de emergência (múltipla):</label>
+              <div class="choice-group" id="s_q13_group">
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Cruzamentos')">Cruzamentos</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Rotundas')">Rotundas</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Avenidas principais')">Avenidas principais</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Próximo de hospitais')">Próximo de hospitais</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Vias com muito congestionamento')">Vias congestionadas</button>
+                <button class="choice-btn" onclick="toggleChoice(this, 's_q13', 'Outros')">Outros</button>
+              </div>
+              <input type="hidden" id="s_q13">
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">14. Já conhecia algum sistema com esta finalidade?</label>
+              <select class="form-select" id="s_q14" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Não tenho a certeza</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">15. Considera útil postos electrónicos de alerta antecipado?</label>
+              <select class="form-select" id="s_q15" required>
+                <option value="">Selecione...</option>
+                <option>Muito útil</option><option>Útil</option><option>Pouco útil</option><option>Nada útil</option><option>Não sei</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">16. Importante que postos activem apenas quando viatura se aproxima?</label>
+              <select class="form-select" id="s_q16" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Não sei</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">17. Poderia ajudar a reduzir atrasos das viaturas prioritárias?</label>
+              <select class="form-select" id="s_q17" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Talvez</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">18. Os sinais luminosos seriam eficazes para chamar atenção?</label>
+              <select class="form-select" id="s_q18" required>
+                <option value="">Selecione...</option>
+                <option>Muito eficazes</option><option>Eficazes</option><option>Pouco eficazes</option><option>Nada eficazes</option><option>Não sei</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">19. Qual seria a sua maior preocupação?</label>
+              <select class="form-select" id="s_q19" required>
+                <option value="">Selecione...</option>
+                <option>Falsos alertas</option><option>Falhas de comunicação</option><option>Confusão com sinais de trânsito existentes</option><option>Segurança dos equipamentos</option><option>Custos de instalação e manutenção</option><option>Não tenho preocupações</option><option>Outra</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">20. Importante que o sistema seja testado antes de uso nas vias públicas?</label>
+              <select class="form-select" id="s_q20" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Não sei</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">21. Apoia estudos e testes académicos para avaliar viabilidade do SSEVP no Uíge?</label>
+              <select class="form-select" id="s_q21" required>
+                <option value="">Selecione...</option>
+                <option>Sim</option><option>Não</option><option>Talvez</option>
+              </select>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">22. Principal benefício de um sistema como o SSEVP?</label>
+              <textarea class="form-control" id="s_q22" rows="2" required placeholder="Escreva aqui..."></textarea>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">23. Recomendações para melhorar circulação de viaturas prioritárias?</label>
+              <textarea class="form-control" id="s_q23" rows="2" required placeholder="Escreva aqui..."></textarea>
+            </div>
+            <div class="form-group mb-3">
+              <label class="form-label">24. Outra sugestão sobre o projecto?</label>
+              <textarea class="form-control" id="s_q24" rows="2" placeholder="Escreva aqui..."></textarea>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" onclick="closeSurveyModal()">Cancelar</button>
+          <button class="btn btn-success" onclick="saveSurvey()">Guardar Inquérito</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const user = getCurrentUser();
+      if (!user) return;
+      document.getElementById('sidebarUserName').textContent = user.name;
+      document.getElementById('sidebarUserEmail').textContent = user.email;
+      document.getElementById('sidebarAvatar').textContent = user.name.charAt(0).toUpperCase();
+      loadSurveys();
+    });
+
+    const choiceStates = {};
+
+    function toggleChoice(btn, fieldId, value) {
+      const input = document.getElementById(fieldId);
+      if (!choiceStates[fieldId]) choiceStates[fieldId] = new Set();
+      const set = choiceStates[fieldId];
+      if (set.has(value)) {
+        set.delete(value);
+        btn.classList.remove('selected');
+      } else {
+        set.add(value);
+        btn.classList.add('selected');
+      }
+      input.value = Array.from(set).join('; ');
+    }
+
+    document.getElementById('s_q10').addEventListener('change', function() {
+      document.getElementById('s_q10d_group').style.display = this.value === 'Sim' ? 'block' : 'none';
+    });
+
+    function loadSurveys() {
+      const grid = document.getElementById('surveysGrid');
+      const surveys = getSurveys() || [];
+      const imported = surveys.filter(s => s._importedFrom).length;
+      document.getElementById('statSurveys').textContent = surveys.length;
+      document.getElementById('statProgresso').textContent = Math.round((surveys.length / 150) * 100) + '%';
+      grid.innerHTML = '';
+      if (surveys.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-8 text-muted">Nenhum inquérito encontrado.</div>';
+        return;
+      }
+      surveys.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge badge-${s._importedFrom ? 'purple' : 'green'}">${s._importedFrom ? 'Importado' : 'Local'}</span>
+              <span class="badge badge-gray">${s.faixaEtaria}</span>
+            </div>
+            <h6 class="font-semibold mb-1">${s.ocupacao}</h6>
+            <p class="text-muted text-sm mb-1">${s.relacaoTransito}</p>
+            <p class="text-muted text-xs">${formatDateShort(s.createdAt)} ${s._importedFrom ? '• Importado de ' + s._importedFrom : ''}</p>
+            <div class="d-flex gap-1">
+              <button class="btn btn-icon btn-outline" onclick="viewSurvey('${s.id}')" title="Ver"><i class="fas fa-file-text text-primary"></i></button>
+              <button class="btn btn-icon btn-outline" onclick="deleteSurveyUI('${s.id}')" title="Excluir"><i class="fas fa-trash text-danger"></i></button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openSurveyModal() {
+      document.getElementById('surveyForm').reset();
+      Object.keys(choiceStates).forEach(k => choiceStates[k] = new Set());
+      document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+      document.getElementById('s_q10d_group').style.display = 'none';
+      document.getElementById('surveyModal').classList.add('open');
+    }
+
+    function closeSurveyModal() {
+      document.getElementById('surveyModal').classList.remove('open');
+    }
+
+    function saveSurvey() {
+      const user = getCurrentUser();
+      const form = document.getElementById('surveyForm');
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      const responses = {};
+      for (let i = 1; i <= 24; i++) {
+        const el = document.getElementById('s_q' + i);
+        if (el) responses['q' + i] = el.type === 'textarea' ? el.value : el.value;
+      }
+      responses.q6 = document.getElementById('s_q6').value;
+      responses.q10d = document.getElementById('s_q10d').value;
+      responses.q13 = document.getElementById('s_q13').value;
+      try {
+        addSurvey({
+          faixaEtaria: responses.q1,
+          ocupacao: responses.q2,
+          relacaoTransito: responses.q3,
+          userId: user.id,
+          userName: user.name,
+          responses: responses
+        });
+        closeSurveyModal();
+        loadSurveys();
+      } catch (e) {
+        alert('Erro ao salvar inquérito.');
+      }
+    }
+
+    function viewSurvey(id) {
+      const s = (getSurveys() || []).find(x => x.id === id);
+      if (!s) return;
+      alert(`Inquérito C5\nFaixa etária: ${s.faixaEtaria}\nOcupação: ${s.ocupacao}\nRelação trânsito: ${s.relacaoTransito}\nData: ${formatDateShort(s.createdAt)}${s._importedFrom ? '\nImportado de: ' + s._importedFrom : ''}`);
+    }
+
+    function deleteSurveyUI(id) {
+      if (!confirm('Excluir este inquérito?')) return;
+      deleteSurvey(id);
+      loadSurveys();
+    }
+  </script>
+</body>
+</html>
